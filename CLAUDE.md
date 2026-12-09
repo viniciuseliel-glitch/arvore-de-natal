@@ -1,0 +1,56 @@
+# Árvore de Natal 3D — guia do projeto (para pessoas e agentes)
+
+Árvore de Natal 3D realista para a família enfeitar junto pela internet: pisca-pisca, enfeites, fotos em polaroides, presentes com etiqueta, recados, céu de inverno com neve e aurora, e músicas de Natal tocando. Site estático publicado no GitHub Pages, instalável como app no PC e no celular (PWA).
+
+## Agentes (em `../.claude/agents/`)
+| Agente | Cuida de |
+|---|---|
+| `arvore-planejador` | plano, ordem das tarefas, `PROGRESSO.md`, retomar o trabalho |
+| `arvore-3d` | cena three.js: árvore, luzes, enfeites, presentes, céu, neve, desempenho |
+| `arvore-interface` | HTML/CSS, barra e gavetas, colocar/remover enfeites, galeria, PWA |
+| `arvore-colaboracao` | dados, sincronização (servidor no minipc / local), presença, fotos |
+| `arvore-audio` | músicas sintetizadas e efeitos sonoros |
+| `arvore-qa` | testes no navegador e auditoria (só reporta) |
+| `arvore-publicacao` | git, GitHub Pages, serviço `arvore-natal` no minipc |
+
+## Decisões
+- **Sem build**: HTML + CSS + ES modules. three.js 0.170 via import map (jsDelivr). PeerJS 1.5.4 carregado sob demanda.
+- **Tudo procedural**: geometrias e texturas geradas em código/canvas (sem modelos nem imagens baixadas).
+- **Músicas**: só composições de domínio público, arranjadas e sintetizadas com Web Audio (sem gravações).
+- **Servidor no minipc** (pedido do usuário): serviço `arvore-natal` em `/opt/arvore-natal` (Node 20 + node-datachannel), alcançado de qualquer lugar via PeerJS com ID fixo `arvore-natal-srv-q4m8xz` (mesmo esquema do `jogos-ao-vivo`, sem abrir porta no roteador). Dados em `/opt/arvore-natal/dados/<arvore>/estado.json` + `fotos/*.jpg`, backup diário (10 dias). Fotos comprimidas no navegador (≤ 720 px, ~170 KB) e enviadas em pedaços de 12 KB.
+- **Offline**: o navegador guarda o último estado (IndexedDB) e uma fila do que foi feito sem conexão; envia quando volta. `?local=1` usa modo local (localStorage/IndexedDB + BroadcastChannel) para desenvolvimento.
+- **Uma árvore por link**: `?arvore=<id>`; sem parâmetro usa `DEFAULT_TREE` de `js/config.js`.
+
+## Mapa dos arquivos
+| Arquivo | O quê |
+|---|---|
+| `index.html` | estrutura, import map, telas e gavetas |
+| `css/style.css` | visual (vidro fosco, dourado, responsivo) |
+| `js/main.js` | inicialização e ligação entre módulos |
+| `js/scene.js` | renderer, câmera, controles, bloom, qualidade, laço |
+| `js/environment.js` | céu, estrelas, aurora, lua, neve, chão, floresta, mapa de ambiente |
+| `js/tree.js` | árvore procedural + casca de placement |
+| `js/lights.js` | pisca-pisca e modos |
+| `js/ornaments.js` | catálogo e fábrica de enfeites, estrela do topo |
+| `js/gifts.js` | presentes |
+| `js/placement.js` | raycast, fantasma, colocar e selecionar |
+| `js/ui.js` | gavetas, toasts, cartões, galeria |
+| `js/store.js` | estado + eventos + desfazer |
+| `js/sync-local.js` / `js/sync-peer.js` | backends (local / servidor no minipc) |
+| `js/decor.js` | itens do store ↔ objetos 3D, animações, estrela do topo |
+| `js/idb.js`, `js/qr.js` | IndexedDB e QR code do link |
+| `servidor/` | servidor do minipc: `server.js`, `arvores.js` (lógica + validação), `rede.js` (ponte PeerJS), `teste.mjs`, `instalar-minipc.sh` |
+| `js/photos.js` | redimensionar/comprimir fotos |
+| `js/music.js` / `js/sfx.js` | áudio |
+| `sw.js`, `manifest.webmanifest`, `icons/` | PWA |
+
+## Rodar localmente
+`python -m http.server 5610 -d arvore-natal` e abrir http://localhost:5610 (configuração `arvore-natal` em `.claude/launch.json`).
+
+## Servidor no minipc
+- Instalar/atualizar: `bash arvore-natal/servidor/instalar-minipc.sh` (nunca apaga `dados/`).
+- Ver: `ssh -i ~/.ssh/id_ed25519_orangepi root@192.168.100.35 'systemctl status arvore-natal; journalctl -u arvore-natal -n 30'`.
+- Testes da lógica: `node arvore-natal/servidor/teste.mjs`.
+
+## Depuração
+`window.__arvore` expõe `{ store, scene, stats }`.

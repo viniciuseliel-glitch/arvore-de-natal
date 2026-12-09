@@ -1,0 +1,18 @@
+[Unit]
+Description=Arvore de Natal 3D - servidor da familia (PeerJS)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/arvore-natal
+ExecStart=/usr/bin/node /opt/arvore-natal/server.js
+Environment=NODE_ENV=production
+Environment=PEER_ID=arvore-natal-srv-q4m8xz
+Environment=ARVORE_DADOS=/opt/arvore-natal/dados
+Restart=always
+RestartSec=5
+User=root
+
+[Install]
+WantedBy=multi-user.target

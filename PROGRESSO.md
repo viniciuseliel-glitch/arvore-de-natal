@@ -1,0 +1,28 @@
+# Progresso da Árvore de Natal 3D
+
+Legenda: `[x]` feito · `[ ]` pendente · `[!]` travado (com motivo). O `arvore-planejador` pega a primeira `[ ]` de cima para baixo.
+
+## Plano (2026-12-09)
+### Fase 1 — base
+- [x] (planejador) agentes, CLAUDE.md, plano
+- [x] (3d) cena: renderer, câmera, OrbitControls, bloom, qualidade automática (alto/médio/leve)
+- [x] (3d) ambiente: céu com estrelas, aurora e lua; neve caindo; chão de neve com brilho; floresta, cabana, poste e boneco de neve
+- [x] (3d) árvore procedural realista: tronco, verticilos de galhos que caem nas pontas, raminhos com agulhas, cor variada, casca de placement medida
+- [x] (3d) pisca-pisca em espiral com 8 modos + luzes pontuais que iluminam os enfeites
+- [x] (3d) estrela do topo (5 modelos) com brilho
+### Fase 2 — enfeitar
+- [x] (colaboracao) store com eventos, desfazer, modo local entre abas
+- [x] (3d) catálogo de 12 enfeites × 6 acabamentos × cores × 3 tamanhos, com reflexo
+- [x] (interface) colocar enfeite com fantasma, balanço ao pendurar, selecionar/remover, recado e autor
+- [x] (colaboracao+3d) fotos em polaroide (compressão no navegador) + galeria
+- [x] (3d+interface) presentes NO CHÃO em volta da árvore, com etiqueta "Para/De" e abrir presente
+### Fase 3 — clima
+- [x] (audio) 6 músicas de domínio público sintetizadas (caixinha, celesta, sinos, harpa, cordas, guizos, reverb) + efeitos
+- [x] (interface) tela de entrada, barra, gavetas, celular e PC, atalhos, captura de tela, passeio de câmera, QR code
+- [x] (interface) PWA instalável (manifest, service worker, ícones)
+### Fase 4 — compartilhar e publicar
+- [x] (colaboracao) servidor no minipc (`servidor/`, PeerJS `arvore-natal-srv-q4m8xz`): itens, fotos, presença, validação, backup; fila offline no navegador
+- [x] (publicacao) serviço `arvore-natal` instalado e ativo no minipc
+- [x] (qa) dois navegadores contra o servidor real: presença, enfeite, foto inteira, remoção
+- [ ] (publicacao) repositório no GitHub + GitHub Pages
+- [ ] (qa) conferir o site publicado (https) conectando no minipc
