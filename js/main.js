@@ -47,7 +47,7 @@ const sfx = new Sfx();
 
 env.setSky(localStorage.getItem('arvore:ceu') || 'aurora');
 env.setSnow(+(localStorage.getItem('arvore:neve') ?? SKIES[env.skyKey].snow));
-tree.setFrost(+(localStorage.getItem('arvore:geada') ?? 0.35));
+tree.setFrost(+(localStorage.getItem('arvore:geada') ?? 0.18));
 stage.onUpdate(() => { env.groundGlow.intensity = 0.25 + (lights.glow || 0) * 0.7; });
 stage.start();
 window.__arvore = { store, stage, decor, tree, lights, env, music, placement, get stats() { return { fps: stage.fps, agulhas: tree.cardCount, itens: store.items.size, qualidade: stage.qualityKey }; } };
@@ -467,7 +467,7 @@ function goTo(id) {
   closeDrawers();
   const p = obj.getWorldPosition(obj.position.clone().set(0, 0, 0));
   if (it.kind !== 'gift') p.y -= 0.06; else p.y += 0.15;
-  stage.flyTo(p, it.kind === 'gift' ? 1.6 : 0.9);
+  stage.flyTo(p, it.kind === 'gift' ? 1.9 : 1.45);
   setTimeout(() => showCard(it), 700);
 }
 $('#gallery-grid').addEventListener('click', (e) => { const b = e.target.closest('.gal'); if (b) goTo(b.dataset.id); });

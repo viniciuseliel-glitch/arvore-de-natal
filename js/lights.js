@@ -104,7 +104,7 @@ export class TreeLights {
       const u = (k + 0.5) / nl;
       const p = curve.getPointAt(u);
       const L = new THREE.PointLight('#ffb35c', 0.6, 1.6, 2);
-      L.position.set(p.x * 0.85, p.y, p.z * 0.85);
+      L.position.set(p.x * 0.62, p.y, p.z * 0.62);
       L.userData.range = [Math.floor((k / nl) * N), Math.floor(((k + 1) / nl) * N)];
       this.points.push(L);
       this.group.add(L);

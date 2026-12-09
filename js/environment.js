@@ -269,51 +269,165 @@ export class Environment {
   }
 
   // ---------- floresta ao fundo ----------
-  buildForest() {
-    const parts = [];
-    const tiers = [[0.0, 1.0, 0.55], [0.38, 0.78, 0.5], [0.7, 0.52, 0.42], [0.95, 0.28, 0.3]];
-    const green = new THREE.Color('#0b2016'), snow = new THREE.Color('#c9d5e6');
-    for (const [y, r, h] of tiers) {
-      const cone = new THREE.ConeGeometry(r, h, 10, 4, true);
-      cone.translate(0, y + h / 2 + 0.12, 0);
-      const cols = new Float32Array(cone.attributes.position.count * 3);
-      for (let i = 0; i < cone.attributes.position.count; i++) {
-        const py = cone.attributes.position.getY(i) - (y + 0.12);
-        const snowy = py > h * 0.72 && Math.random() > 0.35;
-        const c = snowy ? snow : green;
-        cols.set([c.r, c.g, c.b], i * 3);
+  // Pinheiros feitos de "saias" de galhos: cada verticilo é um disco irregular com pontas de galho,
+  // caído nas bordas, com neve assentada em cima e o miolo escuro. 3 modelos diferentes, instanciados.
+  makeFir(seed) {
+    let sd = seed;
+    const R = () => { sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; };
+    const pos = [], col = [], idx = [];
+    const dark = new THREE.Color('#04110a'), green = new THREE.Color('#0c2717'), tipC = new THREE.Color('#1a4226');
+    const snowC = new THREE.Color('#c6d3e6'), snowShade = new THREE.Color('#8797b3');
+    const tmp = new THREE.Color();
+    const L = 13 + Math.floor(R() * 4);
+    const A = 44;
+    const lean = (R() - 0.5) * 0.04;
+    for (let j = 0; j < L; j++) {
+      const t = j / (L - 1);
+      const y = 0.06 + Math.pow(t, 0.92) * 0.86;
+      const r = (0.4 + R() * 0.06) * Math.pow(1 - t, 0.9) + 0.025;
+      const droop = r * (0.42 + R() * 0.2);
+      const base = pos.length / 3;
+      const ph = R() * 6.28;
+      // centro
+      pos.push(lean * y, y + r * 0.18, 0); col.push(dark.r, dark.g, dark.b);
+      for (let k = 0; k < A; k++) {
+        const th = (k / A) * Math.PI * 2 + ph;
+        const tipK = k % 2 === 0 ? 1 : 0.68 + R() * 0.12;         // pontas de galho alternadas
+        const rr = r * tipK * (0.82 + R() * 0.3);
+        const snowy = Math.max(0, Math.sin(th * 2.0 + j * 1.7) * 0.6 + 0.4 + (R() - 0.5) * 0.5) * (0.35 + 0.65 * (1 - t * 0.5));
+        for (const f of [0.5, 1]) {
+          const rad = rr * f;
+          const yy = y + r * 0.18 - droop * Math.pow(f, 1.5) - (f === 1 ? (1 - tipK) * 0.03 : 0);
+          pos.push(Math.cos(th) * rad + lean * yy, yy, Math.sin(th) * rad);
+          // cor: miolo escuro, ponta mais clara; neve assentada no meio do galho
+          tmp.copy(f === 1 ? tipC : green);
+          const sn = f === 0.5 ? snowy : snowy * 0.55 * tipK;
+          if (sn > 0.6) tmp.lerp(R() > 0.3 ? snowC : snowShade, Math.min(1, (sn - 0.6) * 2.6));
+          col.push(tmp.r, tmp.g, tmp.b);
+        }
       }
-      cone.setAttribute('color', new THREE.BufferAttribute(cols, 3));
-      parts.push(cone);
+      for (let k = 0; k < A; k++) {
+        const c = base, m0 = base + 1 + k * 2, o0 = m0 + 1;
+        const m1 = base + 1 + ((k + 1) % A) * 2, o1 = m1 + 1;
+        idx.push(c, m1, m0, m0, m1, o1, m0, o1, o0);
+      }
     }
-    const trunk = new THREE.CylinderGeometry(0.05, 0.08, 0.3, 6);
-    trunk.translate(0, 0.15, 0);
-    const tc = new Float32Array(trunk.attributes.position.count * 3).fill(0.12);
-    trunk.setAttribute('color', new THREE.BufferAttribute(tc, 3));
-    parts.push(trunk);
-    for (const p of parts) { p.deleteAttribute('uv'); }
-    const geo = mergeGeometries(parts.map((p) => p.toNonIndexed()));
-    geo.computeVertexNormals();
-    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 });
-    const N = 190;
-    const mesh = new THREE.InstancedMesh(geo, mat, N);
-    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), pos = new THREE.Vector3();
-    let n = 0, tries = 0;
-    while (n < N && tries++ < 4000) {
+    // tronco
+    const tb = pos.length / 3, seg = 6;
+    for (let k = 0; k <= seg; k++) {
+      const th = (k / seg) * Math.PI * 2;
+      for (const [yy, rr] of [[-0.05, 0.035], [0.5, 0.014]]) { pos.push(Math.cos(th) * rr, yy, Math.sin(th) * rr); col.push(0.07, 0.05, 0.035); }
+    }
+    for (let k = 0; k < seg; k++) { const a0 = tb + k * 2; idx.push(a0, a0 + 1, a0 + 2, a0 + 1, a0 + 3, a0 + 2); }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    return g;
+  }
+
+  buildForest() {
+    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, side: THREE.DoubleSide, envMapIntensity: 0.3 });
+    const total = Math.round(240 * (0.55 + 0.45 * this.stage.q.density));
+    const spots = [];
+    let tries = 0;
+    while (spots.length < total && tries++ < 6000) {
       const a = Math.random() * Math.PI * 2;
-      const r = 17 + Math.pow(Math.random(), 0.8) * 60;
+      const r = 15 + Math.pow(Math.random(), 0.75) * 62;
       const x = Math.cos(a) * r, z = Math.sin(a) * r;
-      if (Math.hypot(x + 9, z + 16) < 5) continue; // espaço da cabana
-      if (z > 4 && Math.abs(x) < r * 0.35 && r < 22) continue; // deixa a frente aberta
-      const sc = 2.6 + Math.random() * 3.2 * (r / 35 + 0.6);
-      pos.set(x, groundHeight(x, z) - 0.2, z);
-      q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.random() * 6.28);
-      s.set(sc * (0.8 + Math.random() * 0.3), sc, sc * (0.8 + Math.random() * 0.3));
-      m.compose(pos, q, s);
-      mesh.setMatrixAt(n++, m);
+      if (Math.hypot(x + 9, z + 16) < 5.5) continue; // espaço da cabana
+      if (z > 4 && Math.abs(x) < r * 0.35 && r < 24) continue; // deixa a frente aberta
+      if (spots.some((p) => Math.hypot(p.x - x, p.z - z) < 1.6)) continue;
+      spots.push({ x, z, r });
     }
-    mesh.count = n;
-    this.group.add(mesh);
+    // alguns pinheiros jovens mais perto, para dar profundidade
+    for (let i = 0; i < 14; i++) {
+      const a = -2.6 + Math.random() * 2.2 + (i % 2) * 3.4;
+      const r = 8.5 + Math.random() * 5;
+      const x = Math.cos(a) * r, z = Math.sin(a) * r;
+      if (z > 2 || Math.hypot(x + 9, z + 16) < 5.5) continue;
+      spots.push({ x, z, r, young: true });
+    }
+    const variants = [this.makeFir(101), this.makeFir(2027), this.makeFir(777)];
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), pos = new THREE.Vector3();
+    const per = variants.map(() => []);
+    spots.forEach((p, i) => per[i % variants.length].push(p));
+    variants.forEach((geo, vi) => {
+      const list = per[vi];
+      const mesh = new THREE.InstancedMesh(geo, mat, list.length);
+      list.forEach((p, i) => {
+        const h = p.young ? 2.2 + Math.random() * 1.6 : 5 + Math.random() * 7 * (p.r / 45 + 0.55);
+        const w = h * (0.78 + Math.random() * 0.3);
+        pos.set(p.x, groundHeight(p.x, p.z) - 0.15, p.z);
+        q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.random() * 6.28);
+        sc.set(w, h, w);
+        m.compose(pos, q, sc);
+        mesh.setMatrixAt(i, m);
+        const k = 0.75 + Math.random() * 0.4;
+        mesh.setColorAt(i, new THREE.Color(k * (0.9 + Math.random() * 0.15), k, k * (0.85 + Math.random() * 0.2)));
+      });
+      mesh.castShadow = false;
+      mesh.receiveShadow = false;
+      this.group.add(mesh);
+    });
+    this.buildMountains();
+  }
+
+  // ---------- cordilheira nevada ao longe (some na névoa) ----------
+  buildMountains() {
+    const SEG = 320, ROWS = 7, R0 = 175;
+    const pos = [], col = [], idx = [];
+    for (let i = 0; i <= SEG; i++) {
+      const th = (i / SEG) * Math.PI * 2;
+      const u = i / SEG * 24;
+      const peak = Math.pow(fbm(u * 0.55 + 3, 1.7), 1.6) * 70 + Math.pow(fbm(u * 1.8, 9.1), 2) * 18 + 6;
+      for (let k = 0; k <= ROWS; k++) {
+        const f = k / ROWS;                                 // 0 = base, 1 = cume
+        const ridge = fbm(u * 3.1 + f * 2, f * 4 + 7) - 0.5;
+        const h = -4 + peak * Math.pow(f, 0.85) + ridge * 6 * f;
+        const rr = R0 + (1 - f) * 18 + ridge * 8;
+        pos.push(Math.cos(th) * rr, h, Math.sin(th) * rr);
+        // neve no alto, rocha escura nas encostas íngremes (ruído)
+        const rock = fbm(u * 6 + 11, f * 9) > 0.52 + f * 0.12 ? 1 : 0;
+        const sn = THREE.MathUtils.smoothstep(h, 10, 26);
+        const c = new THREE.Color('#2a3550').lerp(new THREE.Color('#aebcd8'), Math.max(sn * (1 - rock * 0.75), 0.15 * (1 - rock)));
+        col.push(c.r, c.g, c.b);
+      }
+    }
+    for (let i = 0; i < SEG; i++) for (let k = 0; k < ROWS; k++) {
+      const a = i * (ROWS + 1) + k, b = (i + 1) * (ROWS + 1) + k;
+      idx.push(a, a + 1, b, a + 1, b + 1, b);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    this.mountU = { haze: { value: new THREE.Color('#0b1a35') }, hazeAmt: { value: 0.55 }, moonDir: { value: MOON_DIR }, moonI: { value: 1 }, moonCol: { value: new THREE.Color('#a9c2ff') } };
+    const mat = new THREE.ShaderMaterial({
+      uniforms: this.mountU, vertexColors: true, fog: false, side: THREE.DoubleSide,
+      vertexShader: /* glsl */`
+        varying vec3 vC; varying vec3 vN; varying float vH;
+        void main(){ vC = color; vN = normalize(normal); vH = position.y;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
+      fragmentShader: /* glsl */`
+        uniform vec3 haze, moonDir, moonCol; uniform float hazeAmt, moonI; varying vec3 vC; varying vec3 vN; varying float vH;
+        void main(){
+          float lit = 0.18 + 0.82 * max(dot(normalize(vN), moonDir), 0.0) * moonI;
+          vec3 c = vC * lit * moonCol * 0.55;
+          // perspectiva aérea: a base some na névoa, os cumes aparecem mais
+          float k = mix(hazeAmt, hazeAmt * 0.55, smoothstep(0.0, 60.0, vH));
+          c = mix(c, haze, clamp(k, 0.0, 1.0));
+          gl_FragColor = vec4(c, 1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }`,
+    });
+    this.mountains = new THREE.Mesh(g, mat);
+    this.mountains.renderOrder = -7;
+    this.mountains.frustumCulled = false;
+    this.group.add(this.mountains);
   }
 
   // ---------- cabana com janelas acesas ----------
@@ -525,6 +639,12 @@ export class Environment {
     this.moonLight.intensity = s.moonI;
     this.hemi.color.set(s.hemiSky); this.hemi.groundColor.set(s.hemiGround); this.hemi.intensity = s.hemiI;
     this.snowU.wind.value = key === 'nevasca' ? 1.6 : 0.3;
+    if (this.mountU) {
+      this.mountU.haze.value.set(s.horizon).lerp(new THREE.Color(s.fog), 0.5);
+      this.mountU.hazeAmt.value = key === 'nevasca' ? 0.92 : key === 'crepusculo' ? 0.5 : 0.48;
+      this.mountU.moonI.value = s.moon > 0 ? s.moonI : 0.35;
+      this.mountU.moonCol.value.set(s.moonCol);
+    }
   }
 
   update(dt, t) {

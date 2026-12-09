@@ -1,7 +1,7 @@
 // Service worker: deixa a árvore abrir rápido e funcionar mesmo com internet ruim.
 // Arquivos do site: rede primeiro (sempre a versão nova), cache como reserva.
 // Bibliotecas da CDN (versões fixas): cache primeiro.
-const CACHE = 'arvore-v1';
+const CACHE = 'arvore-v2';
 const SHELL = ['./', 'index.html', 'css/style.css', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png'];
 
 self.addEventListener('install', (e) => {

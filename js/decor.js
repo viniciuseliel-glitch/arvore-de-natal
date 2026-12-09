@@ -30,6 +30,12 @@ export class Decor {
     } else {
       obj = item.kind === 'photo' ? makePhoto(item, null) : createOrnament(item);
       obj.position.fromArray(item.p);
+      // fotos e recados são planos: ficam um pouco à frente das pontas para nenhuma agulha cobrir
+      if (item.kind !== 'ornament') {
+        const r = Math.hypot(item.p[0], item.p[2]) || 1;
+        obj.position.x += (item.p[0] / r) * 0.07;
+        obj.position.z += (item.p[2] / r) * 0.07;
+      }
       obj.rotation.y = Math.atan2(item.p[0], item.p[2]) + (item.kind === 'ornament' ? (hashf(item.id) - 0.5) * 1.2 : 0);
       obj.scale.setScalar(sizeOf(item));
       if (item.kind === 'photo' && item.photoId) {

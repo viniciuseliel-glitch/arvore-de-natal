@@ -50,7 +50,7 @@ export class Stage {
     c.target.set(0, 1.2, 0);
     c.enableDamping = true;
     c.dampingFactor = 0.07;
-    c.minDistance = 0.9;
+    c.minDistance = 1.6;
     c.maxDistance = 11;
     c.minPolarAngle = 0.25;
     c.maxPolarAngle = 1.58;
@@ -148,7 +148,7 @@ export class Stage {
   }
 
   // Voo suave da câmera até um ponto
-  flyTo(point, dist = 1.1) {
+  flyTo(point, dist = 1.6) {
     const c = this.controls;
     const from = { t: c.target.clone(), p: this.camera.position.clone() };
     const dir = new THREE.Vector3(point.x, 0, point.z).normalize();

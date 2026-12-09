@@ -24,59 +24,108 @@ function rng(seed) {
 }
 
 // ---------- texturas ----------
+// Atlas com 3 variações de raminho (abeto escuro, abeto azulado, ponta de broto novo), 256x512 cada.
+// Cada agulha é desenhada como uma lâmina fina: borda escura + nervura clara, afinando na ponta.
+export const SPRIG_VARIANTS = 3;
 function sprigTexture(maxAniso) {
-  const W = 128, H = 256;
+  const W = 256, H = 512;
   const cv = document.createElement('canvas');
-  cv.width = W; cv.height = H;
+  cv.width = W * SPRIG_VARIANTS; cv.height = H;
   const g = cv.getContext('2d');
-  const R = rng(7);
-  // caule levemente curvo
-  const stem = (v) => ({ x: W / 2 + Math.sin(v * 2.2) * 4, y: H - 6 - v * (H - 14) });
   g.lineCap = 'round';
-  const needle = (x, y, ang, len, w, c0, c1) => {
-    const x2 = x + Math.cos(ang) * len, y2 = y + Math.sin(ang) * len;
-    const gr = g.createLinearGradient(x, y, x2, y2);
-    gr.addColorStop(0, c0); gr.addColorStop(1, c1);
-    g.strokeStyle = gr; g.lineWidth = w;
-    g.beginPath(); g.moveTo(x, y);
-    g.quadraticCurveTo((x + x2) / 2 + Math.cos(ang + 1.57) * len * 0.06, (y + y2) / 2 + Math.sin(ang + 1.57) * len * 0.06, x2, y2);
-    g.stroke();
-  };
-  const greens = [
-    ['#163d25', '#3f7f4b'], ['#1a4529', '#4c8d55'], ['#123620', '#386f44'], ['#1d4b2d', '#5a9a5e'], ['#173f27', '#44825a'],
+  const palettes = [
+    { dark: '#0c2416', mid: '#1d4a2b', light: '#3f7a45', tip: '#5d9150', stem: '#4b3a22' },
+    { dark: '#0d2621', mid: '#21493f', light: '#47786a', tip: '#6c9a88', stem: '#4a3b26' },
+    { dark: '#10291a', mid: '#25562f', light: '#4c8a45', tip: '#8fbd62', stem: '#56442a' },
   ];
-  // camada de baixo (agulhas mais escuras e longas)
-  for (let pass = 0; pass < 2; pass++) {
-    const n = pass ? 46 : 38;
-    for (let i = 0; i < n; i++) {
-      const v = 0.04 + (i / n) * 0.94;
-      const s = stem(v);
-      const taper = 1 - Math.pow(v, 2.2) * 0.55;
-      for (const side of [-1, 1]) {
-        const base = -Math.PI / 2 + side * (0.95 + R() * 0.35 - pass * 0.25);
-        const len = (pass ? 30 : 42) * taper * (0.8 + R() * 0.35);
-        const [c0, c1] = greens[Math.floor(R() * greens.length)];
-        needle(s.x, s.y, base, len, pass ? 2.6 : 3.2, c0, pass ? c1 : c1);
+  for (let v = 0; v < SPRIG_VARIANTS; v++) {
+    const R = rng(11 + v * 97);
+    const pal = palettes[v];
+    const ox = v * W;
+    const bend = (R() - 0.5) * 10;
+    const stem = (t) => ({ x: ox + W / 2 + Math.sin(t * 2.4) * bend, y: H - 14 - t * (H - 40) });
+    // lâmina de agulha
+    const needle = (x, y, ang, len, w, t) => {
+      const x2 = x + Math.cos(ang) * len, y2 = y + Math.sin(ang) * len;
+      const cx = (x + x2) / 2 + Math.cos(ang + 1.57) * len * 0.07, cy = (y + y2) / 2 + Math.sin(ang + 1.57) * len * 0.07;
+      // corpo escuro
+      const gr = g.createLinearGradient(x, y, x2, y2);
+      gr.addColorStop(0, pal.dark); gr.addColorStop(0.55, pal.mid); gr.addColorStop(1, t > 0.7 ? pal.tip : pal.light);
+      g.strokeStyle = gr; g.lineWidth = w;
+      g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(cx, cy, x2, y2); g.stroke();
+      // nervura clara (reflexo da cera da agulha)
+      g.strokeStyle = `rgba(170,215,150,${0.1 + R() * 0.1})`; g.lineWidth = Math.max(1, w * 0.32);
+      g.beginPath(); g.moveTo(x + (x2 - x) * 0.15, y + (y2 - y) * 0.15); g.quadraticCurveTo(cx, cy, x2 - (x2 - x) * 0.08, y2 - (y2 - y) * 0.08); g.stroke();
+    };
+    // raminhos secundários (dão a forma de "pena" ramificada)
+    const twigs = [];
+    for (let i = 0; i < 4; i++) twigs.push({ t: 0.18 + i * 0.17 + R() * 0.05, side: i % 2 ? 1 : -1, ang: 0.65 + R() * 0.25, len: 0.32 - i * 0.04 });
+    // agulhas de baixo (para trás, mais escuras e longas)
+    for (let pass = 0; pass < 3; pass++) {
+      const n = [70, 80, 60][pass];
+      for (let i = 0; i < n; i++) {
+        const t = 0.03 + (i / n) * 0.95;
+        const s = stem(t);
+        const taper = 1 - Math.pow(t, 2.4) * 0.6;
+        for (const side of [-1, 1]) {
+          const spread = [1.05, 0.8, 0.45][pass] + R() * 0.3;
+          const ang = -Math.PI / 2 + side * spread;
+          const len = [64, 54, 40][pass] * taper * (0.8 + R() * 0.35);
+          needle(s.x + (R() - 0.5) * 3, s.y, ang, len, [5.2, 4.6, 4][pass], t);
+        }
       }
     }
+    // raminhos laterais com as próprias agulhas
+    for (const tw of twigs) {
+      const s = stem(tw.t);
+      const ang = -Math.PI / 2 + tw.side * tw.ang;
+      const L = tw.len * H * 0.55;
+      const ex = s.x + Math.cos(ang) * L, ey = s.y + Math.sin(ang) * L;
+      g.strokeStyle = pal.stem; g.lineWidth = 3;
+      g.beginPath(); g.moveTo(s.x, s.y); g.lineTo(ex, ey); g.stroke();
+      const m = 22;
+      for (let i = 0; i < m; i++) {
+        const u = 0.08 + (i / m) * 0.9;
+        const px = s.x + (ex - s.x) * u, py = s.y + (ey - s.y) * u;
+        for (const sd of [-1, 1]) needle(px, py, ang + sd * (0.9 + R() * 0.3), 34 * (1 - u * 0.5) * (0.8 + R() * 0.3), 4, u * 0.9 + 0.1);
+      }
+    }
+    // agulhas de cima (apontando para frente) e broto da ponta
+    for (let i = 0; i < 70; i++) {
+      const t = 0.06 + R() * 0.92;
+      const s = stem(t);
+      needle(s.x, s.y, -Math.PI / 2 + (R() - 0.5) * 1.0, 22 + R() * 22, 4, t + 0.2);
+    }
+    for (let i = 0; i < 14; i++) {
+      const s = stem(0.93 + R() * 0.05);
+      needle(s.x, s.y, -Math.PI / 2 + (R() - 0.5) * 0.8, 20 + R() * 16, 3.6, 1);
+    }
+    // caule
+    g.strokeStyle = pal.stem; g.lineWidth = 4.5;
+    g.beginPath();
+    for (let t = 0; t <= 1.001; t += 0.05) { const s = stem(t); t === 0 ? g.moveTo(s.x, s.y) : g.lineTo(s.x, s.y); }
+    g.stroke();
   }
-  // agulhas de cima (apontando para frente), dão volume
-  for (let i = 0; i < 40; i++) {
-    const v = 0.08 + R() * 0.9;
-    const s = stem(v);
-    const ang = -Math.PI / 2 + (R() - 0.5) * 0.9;
-    needle(s.x, s.y, ang, 16 + R() * 14, 2.4, '#21532f', '#6aa867');
-  }
-  // caule
-  g.strokeStyle = '#4a3a22'; g.lineWidth = 3;
-  g.beginPath();
-  for (let v = 0; v <= 1.001; v += 0.05) { const s = stem(v); v === 0 ? g.moveTo(s.x, s.y) : g.lineTo(s.x, s.y); }
-  g.stroke();
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = maxAniso;
   tex.generateMipmaps = true;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
   return tex;
+}
+
+// Cartão do raminho: dobrado em "V" ao longo do caule e arqueado para baixo na ponta,
+// para não parecer um papel chato de nenhum ângulo.
+function sprigGeometry() {
+  const geo = new THREE.PlaneGeometry(1, 1, 2, 6);
+  geo.translate(0, 0.5, 0);
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i);
+    p.setZ(i, 0.022 * (1 - Math.abs(x) * 2) - 0.035 * y * y);
+  }
+  geo.computeVertexNormals();
+  return geo;
 }
 
 function barkTexture() {
@@ -103,7 +152,7 @@ export class Tree {
     this.group = new THREE.Group();
     this.group.name = 'arvore';
     stage.scene.add(this.group);
-    this.u = { time: { value: 0 }, frost: { value: 0.35 } };
+    this.u = { time: { value: 0 }, frost: { value: 0.18 } };
     this.sprigTex = sprigTexture(stage.renderer.capabilities.getMaxAnisotropy());
     this.build(stage.q.density);
     stage.onUpdate((dt, t) => (this.u.time.value = t));
@@ -127,7 +176,7 @@ export class Tree {
       }
     };
 
-    const spacing = 0.046 / Math.sqrt(density);
+    const spacing = 0.04 / Math.sqrt(density);
     const sizeK = 1 / Math.pow(density, 0.25);
     const levelStep = 0.068 / Math.sqrt(Math.max(density, 0.5));
     let level = 0;
@@ -204,7 +253,7 @@ export class Tree {
     addSprig(new THREE.Vector3(0, TREE_H - 0.12, 0), up.clone(), 0.16, 1.05, 0.5);
 
     // enchimento interno escuro (esconde o vazio entre os galhos)
-    const fill = Math.round(1400 * density);
+    const fill = Math.round(1900 * density);
     for (let i = 0; i < fill; i++) {
       const y = TREE_BASE + 0.05 + R() * (TREE_H - TREE_BASE - 0.3);
       const env = envelope(y);
@@ -216,10 +265,9 @@ export class Tree {
     }
 
     // ---------- monta o InstancedMesh das agulhas ----------
-    const cardGeo = new THREE.PlaneGeometry(1, 1);
-    cardGeo.translate(0, 0.5, 0);
+    const cardGeo = sprigGeometry();
     const N = cards.length;
-    const snowAttr = new Float32Array(N), phase = new Float32Array(N);
+    const snowAttr = new Float32Array(N), phase = new Float32Array(N), variant = new Float32Array(N);
     if (!this.needleMat) this.needleMat = this.makeNeedleMaterial();
     const mesh = new THREE.InstancedMesh(cardGeo, this.needleMat, N);
     const m = new THREE.Matrix4(), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3();
@@ -237,18 +285,21 @@ export class Tree {
       m.makeBasis(X.multiplyScalar(c.wid), Y.clone().multiplyScalar(c.len), Z);
       m.setPosition(c.pos);
       mesh.setMatrixAt(i, m);
-      const hue = 0.36 + (R() - 0.5) * 0.04;
-      const sat = 0.35 + R() * 0.2;
-      const lig = 0.45 + R() * 0.12;
-      col.setHSL(hue, sat, lig).multiplyScalar(c.shade * 1.9);
+      // a cor vem da textura; aqui só um leve desvio de tom e a sombra interna
+      const k = c.shade * (0.92 + R() * 0.22);
+      col.setRGB(k * (0.92 + R() * 0.12), k, k * (0.9 + R() * 0.14));
       mesh.setColorAt(i, col);
+      const vr = R();
+      variant[i] = c.shade < 0.6 ? (vr < 0.6 ? 0 : 1) : c.snow > 0.85 && vr < 0.45 ? 2 : vr < 0.55 ? 0 : 1;
       snowAttr[i] = c.snow > 0.55 && Math.abs(Z.y) > 0.35 && R() > 0.25 ? c.snow * (0.6 + R() * 0.4) : 0;
       phase[i] = R() * 6.28;
     }
     cardGeo.setAttribute('aSnow', new THREE.InstancedBufferAttribute(snowAttr, 1));
     cardGeo.setAttribute('aPhase', new THREE.InstancedBufferAttribute(phase, 1));
+    cardGeo.setAttribute('aVar', new THREE.InstancedBufferAttribute(variant, 1));
     mesh.castShadow = true;
     mesh.receiveShadow = true;
+    mesh.customDepthMaterial = this.depthMat || (this.depthMat = this.makeDepthMaterial());
     mesh.frustumCulled = false;
     mesh.name = 'agulhas';
     this.needles = mesh;
@@ -320,14 +371,23 @@ export class Tree {
 
   makeNeedleMaterial() {
     const mat = new THREE.MeshStandardMaterial({
-      map: this.sprigTex, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.72, metalness: 0,
+      map: this.sprigTex, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.88, metalness: 0, envMapIntensity: 0.28,
       alphaToCoverage: this.stage.q.msaa > 0,
     });
     mat.onBeforeCompile = (sh) => {
       sh.uniforms.time = this.u.time;
       sh.uniforms.frost = this.u.frost;
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute float aSnow; attribute float aPhase; uniform float time; varying float vSnow; varying vec2 vUv2;')
+        .replace('#include <common>', '#include <common>\nattribute float aSnow; attribute float aPhase; attribute float aVar; uniform float time; varying float vSnow; varying vec2 vUv2;')
+        .replace('#include <uv_vertex>', `#include <uv_vertex>\n          vMapUv.x = (vMapUv.x + aVar) / ${SPRIG_VARIANTS}.0;`)
+        // Normais "de copa": mistura a normal do cartão (virada para fora) com a direção radial
+        // a partir do eixo da árvore, para a folhagem receber luz como um volume macio.
+        .replace('#include <defaultnormal_vertex>', `
+          vec3 cardN = normalize(mat3(instanceMatrix) * objectNormal);
+          vec3 ip = instanceMatrix[3].xyz;
+          vec3 radial = normalize(vec3(ip.x, 0.45 * length(ip.xz) + 0.12, ip.z));
+          if (dot(cardN, radial) < 0.0) cardN = -cardN;
+          vec3 transformedNormal = normalMatrix * normalize(mix(cardN, radial, 0.62));`)
         .replace('#include <begin_vertex>', `#include <begin_vertex>
           vSnow = aSnow; vUv2 = uv;
           float sway = uv.y * uv.y;
@@ -335,12 +395,24 @@ export class Tree {
           transformed.z += cos(time * 1.1 + aPhase * 1.3) * 0.02 * sway;`);
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', '#include <common>\nuniform float frost; varying float vSnow; varying vec2 vUv2;')
+        .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n          normal = normalize(vNormal);')
         .replace('#include <map_fragment>', `#include <map_fragment>
           {
             float n = fract(sin(dot(floor(vUv2 * vec2(10.0, 22.0)), vec2(12.9898, 78.233))) * 43758.5453);
             float s = clamp(vSnow * frost * 1.6, 0.0, 1.0) * smoothstep(0.25, 0.9, vUv2.y) * step(0.35, n);
             diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92, 0.95, 1.0), s);
           }`);
+    };
+    return mat;
+  }
+
+  // sombra com o recorte certo das agulhas (mesmo deslocamento no atlas)
+  makeDepthMaterial() {
+    const mat = new THREE.MeshDepthMaterial({ map: this.sprigTex, alphaTest: 0.45, depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });
+    mat.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nattribute float aVar;')
+        .replace('#include <uv_vertex>', `#include <uv_vertex>\n          vMapUv.x = (vMapUv.x + aVar) / ${SPRIG_VARIANTS}.0;`);
     };
     return mat;
   }
