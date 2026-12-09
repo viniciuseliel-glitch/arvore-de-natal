@@ -24,5 +24,5 @@ Legenda: `[x]` feito · `[ ]` pendente · `[!]` travado (com motivo). O `arvore-
 - [x] (colaboracao) servidor no minipc (`servidor/`, PeerJS `arvore-natal-srv-q4m8xz`): itens, fotos, presença, validação, backup; fila offline no navegador
 - [x] (publicacao) serviço `arvore-natal` instalado e ativo no minipc
 - [x] (qa) dois navegadores contra o servidor real: presença, enfeite, foto inteira, remoção
-- [ ] (publicacao) repositório no GitHub + GitHub Pages
-- [ ] (qa) conferir o site publicado (https) conectando no minipc
+- [x] (publicacao) repositório no GitHub + GitHub Pages: https://viniciuseliel-glitch.github.io/arvore-de-natal/
+- [x] (qa) site publicado (https) testado com dois navegadores contra o minipc: tudo ok, sem erros no console
