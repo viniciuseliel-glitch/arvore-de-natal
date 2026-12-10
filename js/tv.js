@@ -65,7 +65,7 @@ export function initTv({ store, music, treeId, $, esc, toast, modal, startTour, 
     await modal({
       title: '📺 Telão da Festa na TV',
       html: `
-        <p>Na TV aparecem as <b>fotos, presentes e recados</b>, com neve e música de Natal. O pessoal manda pelo <b>QR code</b> que fica no canto da tela e aparece na hora! Bem leve, sem a árvore 3D.</p>
+        <p>Na TV aparecem as <b>fotos, presentes e recados</b>, com neve e pisca-pisca de Natal. O pessoal manda pelo <b>QR code</b> que fica no canto da tela e aparece na hora! Bem leve, sem a árvore 3D.</p>
         <p class="tv-badge">📺 Jeito mais fácil: navegador da Android TV</p>
         <ol class="tv-steps">
           <li>Na TV, abra a <b>Play Store</b> e instale um navegador (ex.: <b>TV Bro</b>).</li>

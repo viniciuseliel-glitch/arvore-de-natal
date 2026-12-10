@@ -4,8 +4,6 @@ import { Store, newId } from './store.js';
 import { PeerBackend } from './sync-peer.js';
 import { LocalBackend } from './sync-local.js';
 import { DEFAULT_TREE } from './config.js';
-import { MusicPlayer, audioCtx, setAudioLite } from './music.js';
-setAudioLite(true);
 import { gerarQrSvg } from './qr.js';
 
 const $ = (s) => document.querySelector(s);
@@ -20,8 +18,7 @@ Object.assign(me, { name: '📺 TV', color: '#2f6fd6' });
 localStorage.setItem('arvore:eu-tv', JSON.stringify(me));
 
 const store = new Store({ backend: params.has('local') ? new LocalBackend() : new PeerBackend(), treeId, me });
-const music = new MusicPlayer();
-window.__tv = { store, music };
+window.__tv = { store };
 
 // ---------- cenário (neve e pisca-pisca em CSS, levinho: 16 flocos e 2 grupos de lâmpadas) ----------
 {
@@ -265,35 +262,6 @@ store.addEventListener('status', ({ detail }) => {
 setTimeout(() => { if (!started) { started = true; renderTop(); next(); } }, 8000);
 
 store.start().catch(() => {});
-
-// ---------- música (a TV só deixa tocar som depois de um clique ou tecla do controle) ----------
-const soundBtn = $('#sound');
-let musicOk = false;
-function startMusic() {
-  if (musicOk) return;
-  try {
-    music.play();
-    const ctx = audioCtx();
-    ctx.resume?.();
-    setTimeout(() => {
-      if (ctx.state === 'running') {
-        musicOk = true;
-        soundBtn.classList.add('hidden');
-        announce('🎵 Música de Natal ligada!');
-      } else {
-        soundBtn.textContent = '🔈 Aperte OK para ligar a música';
-        soundBtn.classList.remove('hidden');
-        try { soundBtn.focus(); } catch {}
-      }
-    }, 600);
-  } catch (e) {
-    console.warn(e);
-  }
-}
-soundBtn.addEventListener('click', startMusic);
-// qualquer tecla do controle, toque ou clique conta como "permissão" para o som
-for (const ev of ['keydown', 'pointerdown', 'mousedown', 'touchend', 'click']) addEventListener(ev, startMusic, { capture: true });
-try { soundBtn.focus(); } catch {}
 
 // modo econômico automático: mede os quadros por segundo; se a TV estiver sofrendo, para a neve e o pisca-pisca
 if (params.get('eco') === '1') document.body.classList.add('eco');

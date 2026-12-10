@@ -123,8 +123,6 @@ body {
 @keyframes newsOut { to { transform: translateY(-20px); opacity: 0; } }
 
 #status { position: fixed; left: 4vw; bottom: 2.6vh; z-index: 6; background: rgba(160,40,40,.85); padding: .4em 1em; border-radius: 999px; font-size: clamp(.8rem, 1.2vw, 1.1rem); }
-#sound { position: fixed; left: 50%; bottom: 3vh; transform: translateX(-50%); z-index: 7; cursor: pointer; border: 2px solid rgba(232,194,110,.8); background: linear-gradient(180deg, #f3d488, #c9973c); color: #2b1c08; font-weight: 800; font-size: clamp(.9rem, 1.6vw, 1.4rem); padding: .6em 1.4em; border-radius: 999px; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
-#sound:focus { outline: 4px solid #fff; outline-offset: 3px; }
 
 #boot { position: fixed; inset: 0; z-index: 10; display: grid; place-content: center; text-align: center; background: #0b1428; color: #ffe7b0; font-family: var(--serif); font-size: clamp(1rem, 2vw, 1.8rem); }
 .boot-tree { font-size: 12vh; animation: bob 2s ease-in-out infinite; }

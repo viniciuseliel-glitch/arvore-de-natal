@@ -64,3 +64,10 @@ textarea { resize: vertical; min-height: 90px; font-family: "Segoe Print", "Brad
 @keyframes up { from { transform: translate(-50%, 20px); opacity: 0; } }
 .shake { animation: shake .4s; }
 @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+.mi-txt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; display: flex; flex-direction: column; }
+.mi-txt small { color: rgba(255,240,215,.6); font-size: .78rem; }
+.del { flex: none; width: 44px; height: 44px; border-radius: 12px; border: 1px solid rgba(255,120,120,.35); background: rgba(196,26,42,.18); font-size: 1.1rem; cursor: pointer; }
+.del:active { transform: scale(.94); }
+#all summary { cursor: pointer; font-family: var(--serif); color: #fff1d0; font-size: 1.1rem; list-style-position: inside; }
+#all .hint { font-size: .85rem; color: rgba(255,240,215,.7); margin: 10px 0; }
+#all-list { display: flex; flex-direction: column; gap: 8px; }

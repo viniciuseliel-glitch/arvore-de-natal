@@ -48,13 +48,6 @@ function needName() {
 }
 $('#name').addEventListener('change', () => { if ($('#name').value.trim()) needName(); });
 
-function addMine(html) {
-  $('#mine').classList.remove('hidden');
-  const d = document.createElement('div');
-  d.className = 'mine-item';
-  d.innerHTML = html;
-  $('#mine-list').prepend(d);
-}
 const escHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 // ---------- foto ----------
@@ -89,7 +82,6 @@ $('#send-photo').addEventListener('click', async () => {
     const photoId = newId();
     const okP = store.addPhoto(photoId, ph.dataUrl);
     store.addItem({ kind: 'mural', photoId, caption: $('#caption').value.trim().slice(0, 40), aspect: ph.aspect, p: [0, 0, 0] });
-    addMine(`<img src="${ph.dataUrl}" alt=""><span>${escHtml($('#caption').value.trim() || 'Foto')}</span>`);
     toast('📸 Foto enviada! Olhe na TV 🎄');
     okP.then((ok) => { if (ok === false) toast('A internet está lenta — a foto vai chegar ao telão assim que conectar.', 5000); });
     showNext.file = null;
@@ -115,10 +107,54 @@ $('#send-msg').addEventListener('click', () => {
   const msg = $('#msg').value.trim().slice(0, 400);
   if (!msg) { toast('Escreva o recado 💌'); $('#msg').focus(); return; }
   store.addItem({ kind: 'mural', msg, card, p: [0, 0, 0] });
-  addMine(`<span class="mini-card mc-${card}">💌</span><span>${escHtml(msg.length > 60 ? msg.slice(0, 60) + '…' : msg)}</span>`);
   $('#msg').value = '';
   toast('💌 Recado enviado! Vai aparecer na TV 🎄');
 });
+
+// ---------- o que já foi mandado (com botão de apagar) ----------
+// "Você mandou": o que esta pessoa mandou. "Tudo no telão": tudo da festa, para quem organiza poder tirar.
+// mesmos itens que o telão mostra: fotos (da festa e da árvore), recados, cartões e presentes
+const onWall = (it) => ((it.kind === 'mural' || it.kind === 'photo') && it.photoId) || (it.kind === 'mural' && it.msg) || it.kind === 'note' || it.kind === 'gift';
+const short = (t, n = 60) => (t.length > n ? t.slice(0, n) + '…' : t);
+function rowHtml(it, showAuthor) {
+  const thumb = it.photoId ? `<img data-photo="${escHtml(it.photoId)}" alt="">`
+    : it.kind === 'gift' ? '<span class="mini-card mc-dourado">🎁</span>'
+    : it.kind === 'note' ? '<span class="mini-card mc-neve">📝</span>'
+    : `<span class="mini-card mc-${escHtml(it.card || 'vermelho')}">💌</span>`;
+  const text = it.photoId ? escHtml(it.caption || 'Foto') : it.kind === 'gift' ? `Presente para ${escHtml(it.to || '…')}` : escHtml(short(it.msg || ''));
+  const tag = it.kind === 'mural' ? '' : ' · na árvore 3D';
+  const who = showAuthor ? `<small>${escHtml((it.kind === 'gift' ? it.from || it.author : it.author) || 'alguém')}${tag}</small>` : '';
+  return `<div class="mine-item">${thumb}<span class="mi-txt">${text}${who}</span><button type="button" class="del" data-del="${escHtml(it.id)}" aria-label="Apagar">🗑️</button></div>`;
+}
+let renderT = null;
+function renderLists() {
+  clearTimeout(renderT);
+  renderT = setTimeout(() => {
+    const all = [...store.items.values()].filter(onWall).sort((a, b) => (b.at || 0) - (a.at || 0));
+    const mine = all.filter((it) => it.authorId === me.id);
+    $('#mine').classList.toggle('hidden', !mine.length);
+    $('#mine-list').innerHTML = mine.map((it) => rowHtml(it, false)).join('');
+    $('#all').classList.toggle('hidden', !all.length);
+    $('#all-n').textContent = all.length;
+    $('#all-list').innerHTML = all.map((it) => rowHtml(it, true)).join('');
+    for (const img of document.querySelectorAll('img[data-photo]')) store.getPhoto(img.dataset.photo).then((src) => { if (src) img.src = src; });
+  }, 120);
+}
+async function askDelete(it) {
+  const what = it.photoId ? 'esta foto' : it.kind === 'gift' ? 'este presente' : 'este recado';
+  let extra = it.authorId === me.id ? '' : `\n(Foi mandado por ${it.author || 'outra pessoa'}.)`;
+  if (it.kind !== 'mural') extra += '\nIsso também tira da árvore 3D.';
+  if (!confirm(`Apagar ${what} do telão?${extra}`)) return;
+  store.removeItem(it.id, { undoable: false });
+  toast('🗑️ Apagado do telão');
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-del]');
+  if (!b) return;
+  const it = store.items.get(b.dataset.del);
+  if (it) askDelete(it);
+});
+for (const ev of ['reset', 'item-added', 'item-removed', 'item-updated']) store.addEventListener(ev, renderLists);
 
 // ---------- conexão ----------
 store.addEventListener('status', ({ detail }) => {
