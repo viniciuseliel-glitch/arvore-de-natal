@@ -4,7 +4,8 @@ import { Store, newId } from './store.js';
 import { PeerBackend } from './sync-peer.js';
 import { LocalBackend } from './sync-local.js';
 import { DEFAULT_TREE } from './config.js';
-import { MusicPlayer } from './music.js';
+import { MusicPlayer, audioCtx, setAudioLite } from './music.js';
+setAudioLite(true);
 import { gerarQrSvg } from './qr.js';
 
 const $ = (s) => document.querySelector(s);
@@ -22,19 +23,21 @@ const store = new Store({ backend: params.has('local') ? new LocalBackend() : ne
 const music = new MusicPlayer();
 window.__tv = { store, music };
 
-// ---------- cenário (neve e pisca-pisca em CSS, levinho) ----------
+// ---------- cenário (neve e pisca-pisca em CSS, levinho: 16 flocos e 2 grupos de lâmpadas) ----------
 {
-  const snow = $('#snow');
   let h = '';
-  for (let i = 0; i < 36; i++) {
+  for (let i = 0; i < 16; i++) {
     const size = 3 + Math.random() * 6;
-    h += `<i style="left:${(Math.random() * 100).toFixed(1)}%;width:${size.toFixed(1)}px;height:${size.toFixed(1)}px;animation-duration:${(9 + Math.random() * 12).toFixed(1)}s;animation-delay:-${(Math.random() * 20).toFixed(1)}s;opacity:${(0.35 + Math.random() * 0.5).toFixed(2)}"></i>`;
+    h += `<i style="left:${(Math.random() * 100).toFixed(1)}%;width:${size.toFixed(1)}px;height:${size.toFixed(1)}px;animation-duration:${(10 + Math.random() * 12).toFixed(1)}s;animation-delay:-${(Math.random() * 22).toFixed(1)}s;opacity:${(0.4 + Math.random() * 0.5).toFixed(2)}"></i>`;
   }
-  snow.innerHTML = h;
+  $('#snow').innerHTML = h;
   const cols = ['#ff4d5e', '#ffd34d', '#4dff88', '#4db8ff', '#ff8af0', '#ffb04d'];
-  let g = '';
-  for (let i = 0; i < 26; i++) g += `<b style="--c:${cols[i % cols.length]};animation-delay:-${(Math.random() * 3).toFixed(2)}s;top:${(Math.sin((i / 25) * Math.PI * 4) * 10 + 12).toFixed(1)}px"></b>`;
-  $('#garland').innerHTML = g;
+  const row = (cls, even) => {
+    let h = '';
+    for (let i = 0; i < 20; i++) h += `<b class="${(i % 2 === 0) === even ? '' : 'off'}" style="--c:${cols[i % cols.length]};top:${(Math.sin((i / 19) * Math.PI * 4) * 10 + 12).toFixed(1)}px"></b>`;
+    return `<div class="row ${cls}">${h}</div>`;
+  };
+  $('#garland').innerHTML = row('a', true) + row('b', false);
 }
 
 // ---------- topo ----------
@@ -130,7 +133,10 @@ async function buildSlide(it, fresh) {
   if (isPhoto(it)) {
     const src = await Promise.race([store.getPhoto(it.photoId), new Promise((r) => setTimeout(() => r(null), 9000))]);
     if (!src) return null;
-    await new Promise((r) => { const im = new Image(); im.onload = im.onerror = r; im.src = src; });
+    // decodifica a foto antes de trocar o slide (evita engasgo na troca)
+    const im = new Image();
+    im.src = src;
+    try { await im.decode(); } catch { await new Promise((r) => { im.onload = im.onerror = r; if (im.complete) r(); }); }
     const tilt = (Math.random() * 4 - 2).toFixed(1);
     return {
       ms: 9000,
@@ -173,9 +179,9 @@ const freshQueue = [];
 
 function setProgress(ms) {
   const bar = $('#progress i');
-  bar.style.transition = 'none'; bar.style.width = '0%';
+  bar.style.transition = 'none'; bar.style.transform = 'scaleX(0)';
   void bar.offsetWidth;
-  bar.style.transition = `width ${ms}ms linear`; bar.style.width = '100%';
+  bar.style.transition = `transform ${ms}ms linear`; bar.style.transform = 'scaleX(1)';
 }
 
 async function next() {
@@ -260,19 +266,53 @@ setTimeout(() => { if (!started) { started = true; renderTop(); next(); } }, 800
 
 store.start().catch(() => {});
 
-// ---------- música (a TV só deixa tocar depois de um clique/tecla do controle) ----------
+// ---------- música (a TV só deixa tocar som depois de um clique ou tecla do controle) ----------
 const soundBtn = $('#sound');
+let musicOk = false;
 function startMusic() {
-  if (music.playing) return;
-  try { music.play(); } catch {}
-  soundBtn.classList.add('hidden');
+  if (musicOk) return;
+  try {
+    music.play();
+    const ctx = audioCtx();
+    ctx.resume?.();
+    setTimeout(() => {
+      if (ctx.state === 'running') {
+        musicOk = true;
+        soundBtn.classList.add('hidden');
+        announce('🎵 Música de Natal ligada!');
+      } else {
+        soundBtn.textContent = '🔈 Aperte OK para ligar a música';
+        soundBtn.classList.remove('hidden');
+        try { soundBtn.focus(); } catch {}
+      }
+    }, 600);
+  } catch (e) {
+    console.warn(e);
+  }
 }
 soundBtn.addEventListener('click', startMusic);
-addEventListener('keydown', (e) => { if (['Enter', ' ', 'MediaPlayPause', 'Unidentified'].includes(e.key) || e.keyCode === 13) startMusic(); });
-addEventListener('pointerdown', startMusic, { once: true });
+// qualquer tecla do controle, toque ou clique conta como "permissão" para o som
+for (const ev of ['keydown', 'pointerdown', 'mousedown', 'touchend', 'click']) addEventListener(ev, startMusic, { capture: true });
 try { soundBtn.focus(); } catch {}
-if (localStorage.getItem('arvore:musica') === '1') { try { music.play(); } catch {} }
-setTimeout(() => { if (music.playing && document.querySelector('#sound:not(.hidden)')) soundBtn.textContent = '🔈 Ligar música'; }, 100);
+
+// modo econômico automático: mede os quadros por segundo; se a TV estiver sofrendo, para a neve e o pisca-pisca
+if (params.get('eco') === '1') document.body.classList.add('eco');
+else if (params.get('eco') !== '0') {
+  let frames = 0, t0 = 0, checks = 0;
+  const meter = (t) => {
+    if (!t0) t0 = t;
+    frames++;
+    if (t - t0 >= 4000) {
+      const fps = (frames * 1000) / (t - t0);
+      checks++;
+      if (fps < 40) { document.body.classList.add('eco'); window.__tv.eco = fps; return; }
+      if (checks >= 4) return; // depois de ~16 s bom, para de medir
+      frames = 0; t0 = t;
+    }
+    requestAnimationFrame(meter);
+  };
+  setTimeout(() => requestAnimationFrame(meter), 6000);
+}
 
 // tela sempre acesa
 async function keepAwake() { try { await navigator.wakeLock?.request('screen'); } catch {} }

@@ -96,6 +96,9 @@ export const SONGS = [
 // ---------- áudio ----------
 let ctx = null;
 const bus = {};
+// Som leve (telão na TV): eco curto, que pesa bem menos no processador
+let lite = false;
+export function setAudioLite(v) { lite = !!v; }
 export function audioCtx() {
   if (ctx) return ctx;
   const AC = window.AudioContext || window.webkitAudioContext;
@@ -107,7 +110,7 @@ export function audioCtx() {
   bus.music = ctx.createGain();
   bus.sfx = ctx.createGain();
   bus.reverb = ctx.createConvolver();
-  bus.reverb.buffer = impulse(3.2, 2.6);
+  bus.reverb.buffer = lite ? impulse(1.1, 3.2) : impulse(3.2, 2.6);
   bus.wet = ctx.createGain(); bus.wet.gain.value = 0.32;
   bus.dry = ctx.createGain(); bus.dry.gain.value = 0.85;
   bus.music.connect(bus.dry).connect(bus.master);
