@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const KINDS = new Set(['ornament', 'photo', 'gift', 'note']);
+const KINDS = new Set(['ornament', 'photo', 'gift', 'note', 'mural']);
 const ID_RE = /^[a-z0-9]{6,40}$/;
 const TREE_RE = /^[a-z0-9-]{1,32}$/;
 const MAX_ITENS = 1500;
@@ -32,7 +32,7 @@ export function limparItem(it) {
     if (v !== undefined && v !== '') out[k] = v;
   }
   if (out.photoId && !ID_RE.test(out.photoId)) delete out.photoId;
-  if (out.kind === 'photo' && !out.photoId) return null;
+  if ((out.kind === 'photo' || out.kind === 'mural') && !out.photoId) return null;
   out.at = num(it.at, 0, 4e12) ?? Date.now();
   return out;
 }

@@ -26,3 +26,6 @@ Legenda: `[x]` feito · `[ ]` pendente · `[!]` travado (com motivo). O `arvore-
 - [x] (qa) dois navegadores contra o servidor real: presença, enfeite, foto inteira, remoção
 - [x] (publicacao) repositório no GitHub + GitHub Pages: https://viniciuseliel-glitch.github.io/arvore-de-natal/
 - [x] (qa) site publicado (https) testado com dois navegadores contra o minipc: tudo ok, sem erros no console
+### Fase 5 — pedidos depois de publicar
+- [x] (3d) agulhas em alta resolução e raminhos com volume; floresta de pinheiros de verdade e cordilheira ao fundo
+- [x] (interface+3d+colaboracao) Mural da família: quadro 3D no cenário + tela com todas as fotos, recados, visualizador, apresentação, baixar foto, pôr fotos direto no mural (servidor aceita `mural`)

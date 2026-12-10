@@ -55,7 +55,7 @@ export class Decor {
   }
 
   add(item, { animate = true, remote = false } = {}) {
-    if (this.objects.has(item.id)) return;
+    if (item.kind === 'mural' || this.objects.has(item.id)) return; // fotos só do mural não vão para a árvore
     const obj = this.build(item);
     this.objects.set(item.id, obj);
     this.group.add(obj);

@@ -38,6 +38,7 @@
 | `js/store.js` | estado + eventos + desfazer |
 | `js/sync-local.js` / `js/sync-peer.js` | backends (local / servidor no minipc) |
 | `js/decor.js` | itens do store ↔ objetos 3D, animações, estrela do topo |
+| `js/mural.js` | mural da família: quadro de cortiça 3D no cenário + tela do mural (fotos e recados), visualizador, apresentação, pôr fotos direto no mural (item `kind: 'mural'`, não vai para a árvore) |
 | `js/idb.js`, `js/qr.js` | IndexedDB e QR code do link |
 | `servidor/` | servidor do minipc: `server.js`, `arvores.js` (lógica + validação), `rede.js` (ponte PeerJS), `teste.mjs`, `instalar-minipc.sh` |
 | `js/photos.js` | redimensionar/comprimir fotos |

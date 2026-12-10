@@ -84,7 +84,7 @@
     <button class="tool" id="tool-note"><span class="ti">💌</span><span class="tl">Recado</span></button>
     <button class="tool" data-drawer="lights"><span class="ti">💡</span><span class="tl">Pisca</span></button>
     <button class="tool" data-drawer="music"><span class="ti">🎵</span><span class="tl">Música</span></button>
-    <button class="tool" data-drawer="gallery"><span class="ti">🖼️</span><span class="tl">Galeria</span></button>
+    <button class="tool" id="tool-mural"><span class="ti">📌</span><span class="tl">Mural</span></button>
     <button class="tool" data-drawer="scene"><span class="ti">🌌</span><span class="tl">Cenário</span></button>
     <button class="tool" data-drawer="share"><span class="ti">💝</span><span class="tl">Convidar</span></button>
   </nav>
@@ -141,15 +141,6 @@
     </div>
   </section>
 
-  <section id="drawer-gallery" class="drawer glass" aria-label="Galeria">
-    <header class="drawer-head"><h2>Galeria da família</h2><button class="drawer-close" aria-label="Fechar">✕</button></header>
-    <div class="drawer-body">
-      <div id="gallery-grid" class="gallery-grid"></div>
-      <p id="gallery-empty" class="muted">Ainda não tem fotos. Toque em 📷 Fotos para pendurar a primeira!</p>
-      <h3 class="sub-h">Recados e desejos</h3>
-      <div id="notes-list" class="notes-list"></div>
-    </div>
-  </section>
 
   <section id="drawer-scene" class="drawer glass" aria-label="Cenário">
     <header class="drawer-head"><h2>Cenário</h2><button class="drawer-close" aria-label="Fechar">✕</button></header>
@@ -215,8 +206,50 @@
   <!-- Foto em tela cheia -->
   <div id="lightbox" class="screen hidden"><img id="lightbox-img" alt=""><p id="lightbox-cap"></p></div>
 
+  <!-- Mural da família -->
+  <div id="mural" class="screen hidden" role="dialog" aria-label="Mural da família">
+    <div class="mural-board">
+      <header class="mural-head">
+        <h2>📌 Mural da Família</h2>
+        <div class="mural-tabs" role="tablist">
+          <button data-tab="fotos" class="sel">📷 Fotos <b id="mural-nfotos"></b></button>
+          <button data-tab="recados">💌 Recados <b id="mural-nrec"></b></button>
+        </div>
+        <div class="mural-actions">
+          <button id="mural-show" class="btn btn-ghost" title="Apresentação de slides">▶ Apresentação</button>
+          <button id="mural-add" class="btn btn-gold">➕ Pôr fotos</button>
+          <button id="mural-close" class="round glass" aria-label="Fechar">✕</button>
+        </div>
+      </header>
+      <div class="mural-cork">
+        <div id="mural-grid" class="mural-grid"></div>
+        <div id="mural-notes" class="mural-notes hidden"></div>
+        <p id="mural-empty" class="mural-empty hidden"></p>
+      </div>
+    </div>
+  </div>
+  <div id="viewer" class="screen hidden" role="dialog" aria-label="Foto">
+    <div id="viewer-stage">
+      <button id="viewer-prev" class="viewer-nav" aria-label="Anterior">‹</button>
+      <figure class="viewer-pol">
+        <img id="viewer-img" alt="">
+        <figcaption><span id="viewer-cap"></span><small id="viewer-meta"></small></figcaption>
+      </figure>
+      <button id="viewer-next" class="viewer-nav" aria-label="Próxima">›</button>
+    </div>
+    <div class="viewer-bar glass">
+      <span id="viewer-count"></span>
+      <button id="viewer-play" title="Apresentação de slides">▶</button>
+      <button id="viewer-tree" title="Ver na árvore">🎄</button>
+      <a id="viewer-dl" title="Baixar a foto" download>⬇</a>
+      <button id="viewer-del" title="Tirar a foto">🗑</button>
+      <button id="viewer-close" title="Fechar">✕</button>
+    </div>
+  </div>
+
   <div id="toasts" aria-live="polite"></div>
   <input type="file" id="photo-input" accept="image/*" multiple hidden>
+  <input type="file" id="mural-input" accept="image/*" multiple hidden>
 
   <noscript><p class="noscript">Ative o JavaScript para ver a árvore 🎄</p></noscript>
   <script type="module" src="js/main.js"></script>

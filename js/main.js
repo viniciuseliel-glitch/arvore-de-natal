@@ -16,6 +16,7 @@ import { MusicPlayer, SONGS } from './music.js';
 import { Sfx } from './sfx.js';
 import { gerarQrSvg } from './qr.js';
 import { idbGet } from './idb.js';
+import { MuralBoard, initMuralUI } from './mural.js';
 import { $, $$, esc, toast, toggleDrawer, closeDrawers, modal, isModalOpen, wirePickers, lightbox, ornamentThumb, initials, timeAgo } from './ui.js';
 
 const params = new URLSearchParams(location.search);
@@ -42,6 +43,8 @@ const backend = params.has('local') ? new LocalBackend() : new PeerBackend();
 const store = new Store({ backend, treeId, me });
 const decor = new Decor(stage, store);
 const placement = new Placement(stage, tree, decor, env.ground);
+const board = new MuralBoard(stage, store);
+let muralUI = null;
 const music = new MusicPlayer();
 const sfx = new Sfx();
 
@@ -50,7 +53,7 @@ env.setSnow(+(localStorage.getItem('arvore:neve') ?? SKIES[env.skyKey].snow));
 tree.setFrost(+(localStorage.getItem('arvore:geada') ?? 0.18));
 stage.onUpdate(() => { env.groundGlow.intensity = 0.25 + (lights.glow || 0) * 0.7; });
 stage.start();
-window.__arvore = { store, stage, decor, tree, lights, env, music, placement, get stats() { return { fps: stage.fps, agulhas: tree.cardCount, itens: store.items.size, qualidade: stage.qualityKey }; } };
+window.__arvore = { store, stage, decor, tree, lights, env, music, placement, board, get mural() { return muralUI; }, get stats() { return { fps: stage.fps, agulhas: tree.cardCount, itens: store.items.size, qualidade: stage.qualityKey }; } };
 
 // mostra os enfeites do último acesso por trás da tela de boas-vindas
 const cached = await idbGet(`cache:${treeId}`);
@@ -118,6 +121,7 @@ store.addEventListener('status', (e) => renderStatus(e.detail));
 
 function describeAction(it) {
   if (it.kind === 'photo') return `pendurou uma foto${it.caption ? `: “${it.caption}”` : ''} 📷`;
+  if (it.kind === 'mural') return `pôs uma foto no mural${it.caption ? `: “${it.caption}”` : ''} 📌`;
   if (it.kind === 'gift') return `deixou um presente para ${it.to || 'alguém'} 🎁`;
   if (it.kind === 'note') return 'pendurou um recado 💌';
   const c = CATALOG[it.type];
@@ -143,6 +147,7 @@ $('#countdown').textContent = countdownText(false);
 
 function refreshCounts() {
   const c = store.counts();
+  c.photo += c.mural || 0;
   const parts = [`🎄 ${c.ornament + c.note}`];
   if (c.photo) parts.push(`📷 ${c.photo}`);
   if (c.gift) parts.push(`🎁 ${c.gift}`);
@@ -188,7 +193,6 @@ for (const b of $$('.tool[data-drawer]')) b.addEventListener('click', () => togg
 for (const b of $$('.drawer-close')) b.addEventListener('click', () => { if (b.id === 'card-close') hideCard(); else closeDrawers(); });
 document.addEventListener('drawer', (e) => {
   if (e.detail) { hideCard(); placement.cancel(); hidePlaceHint(); }
-  if (e.detail === 'gallery') refreshGallery();
   if (e.detail === 'scene') updateFps();
   if (e.detail === 'share') renderShare();
   if (e.detail === 'ornaments') renderThumbs();
@@ -448,18 +452,9 @@ $('#sfx-on').checked = sfx.on;
 $('#sfx-on').addEventListener('change', (e) => sfx.set(e.target.checked));
 $('#mus-file').addEventListener('change', (e) => { const f = e.target.files[0]; if (f) music.useFile(f); e.target.value = ''; });
 
-// ---------- galeria ----------
-let galT;
-function refreshGallerySoon() { clearTimeout(galT); galT = setTimeout(() => { if ($('#drawer-gallery').classList.contains('open')) refreshGallery(); }, 300); }
-function refreshGallery() {
-  const items = [...store.items.values()].sort((a, b) => (b.at || 0) - (a.at || 0));
-  const photos = items.filter((i) => i.kind === 'photo');
-  $('#gallery-empty').classList.toggle('hidden', photos.length > 0);
-  $('#gallery-grid').innerHTML = photos.map((p, i) => `<button class="gal" data-id="${p.id}" style="--r:${((i * 37) % 7) - 3}deg" title="${esc(p.caption || '')} — ${esc(p.author)}"><img alt="" data-photo="${p.photoId}"><span>${esc(p.caption || p.author)}</span></button>`).join('');
-  for (const img of $$('#gallery-grid img')) store.getPhoto(img.dataset.photo).then((src) => { if (src) img.src = src; });
-  const notes = items.filter((i) => i.kind === 'note' || (i.kind === 'ornament' && i.msg) || i.kind === 'gift');
-  $('#notes-list').innerHTML = notes.length ? notes.map((n) => `<button class="note" data-id="${n.id}"><p>${n.kind === 'gift' ? `🎁 Presente para <b>${esc(n.to)}</b> (abra para ler)` : `“${esc(n.msg)}”`}</p><span class="muted small">${esc(n.kind === 'gift' ? n.from || n.author : n.author)} · ${timeAgo(n.at || Date.now())}</span></button>`).join('') : '<p class="muted small">Nenhum recado ainda. Toque em 💌 Recado!</p>';
-}
+// ---------- mural ----------
+function refreshGallery() { board.refresh(); muralUI?.refresh(); }
+function refreshGallerySoon() { refreshGallery(); }
 function goTo(id) {
   const obj = decor.objects.get(id);
   const it = store.items.get(id);
@@ -470,8 +465,11 @@ function goTo(id) {
   stage.flyTo(p, it.kind === 'gift' ? 1.9 : 1.45);
   setTimeout(() => showCard(it), 700);
 }
-$('#gallery-grid').addEventListener('click', (e) => { const b = e.target.closest('.gal'); if (b) goTo(b.dataset.id); });
-$('#notes-list').addEventListener('click', (e) => { const b = e.target.closest('.note'); if (b) goTo(b.dataset.id); });
+muralUI = initMuralUI({ store, board, $, $$, esc, toast, modal, compressPhoto, newId, timeAgo, goTo, sfx, me });
+$('#tool-mural').addEventListener('click', () => { closeDrawers(); hideCard(); placement.cancel(); hidePlaceHint(); muralUI.open(); });
+// tocar no mural de madeira do cenário abre o mural
+placement.sceneTap = (ray) => { if (!board.hit(ray)) return false; muralUI.open(); return true; };
+board.refresh();
 
 // ---------- cenário ----------
 $('#sky-opts').innerHTML = Object.entries(SKIES).map(([k, s]) => `<button class="sky" data-sky="${k}" style="background:${s.preview}">${s.label}</button>`).join('');

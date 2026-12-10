@@ -315,3 +315,97 @@ body.ui-hidden #topbar, body.ui-hidden #toolbar, body.ui-hidden #sidebtns, body.
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+/* ---------- Mural da família ---------- */
+#mural { z-index: 55; background: rgba(3, 6, 14, 0.62); backdrop-filter: blur(3px); padding: calc(10px + var(--safe-t)) 10px calc(10px + var(--safe-b)); }
+#mural.hidden, #viewer.hidden { display: none !important; }
+.mural-board {
+  width: min(1180px, 100%); height: 100%; display: flex; flex-direction: column; border-radius: 14px; overflow: hidden;
+  border: 14px solid #5d3a1e; border-image: linear-gradient(135deg, #7a4f2a, #4a2c14 40%, #6e4523 70%, #3e2410) 1;
+  box-shadow: 0 30px 80px rgba(0,0,0,.65), inset 0 0 0 2px rgba(0,0,0,.4);
+}
+.mural-head {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 10px 14px;
+  background: linear-gradient(180deg, #3b2413, #2a180b); border-bottom: 3px solid #1d1006; color: #ffe9b8;
+}
+.mural-head h2 { font-family: var(--serif); font-style: italic; font-weight: 400; margin: 0; font-size: clamp(1.15rem, 3.6vw, 1.6rem); color: #ffdf9a; text-shadow: 0 2px 0 #000; flex: 1 1 auto; }
+.mural-tabs { display: flex; gap: 6px; }
+.mural-tabs button { border: 1px solid rgba(255,220,160,.25); background: rgba(255,255,255,.06); border-radius: 999px; padding: 6px 12px; font-size: .92rem; }
+.mural-tabs button.sel { background: linear-gradient(180deg, #f3d488, #c9973c); color: #2a1a05; border-color: transparent; }
+.mural-tabs b { font-weight: 700; opacity: .8; margin-left: 2px; }
+.mural-actions { display: flex; gap: 8px; align-items: center; margin-left: auto; }
+.mural-actions .btn { padding: .55em 1em; min-height: 40px; white-space: nowrap; }
+#mural-close { width: 42px; height: 42px; }
+.mural-cork {
+  flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 22px 18px 40px; position: relative;
+  background-color: #b4834f;
+  background-image:
+    radial-gradient(rgba(70,40,15,.55) 1px, transparent 1.6px),
+    radial-gradient(rgba(230,180,120,.45) 1px, transparent 1.8px),
+    radial-gradient(rgba(60,32,12,.4) 1.4px, transparent 2.2px),
+    radial-gradient(ellipse at 30% 20%, rgba(255,210,150,.25), transparent 60%),
+    radial-gradient(ellipse at 80% 90%, rgba(60,30,10,.35), transparent 60%);
+  background-size: 7px 7px, 11px 11px, 17px 17px, 100% 100%, 100% 100%;
+  background-position: 0 0, 3px 5px, 8px 2px, 0 0, 0 0;
+  box-shadow: inset 0 0 40px rgba(40,20,5,.55);
+}
+.mural-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 26px 20px; }
+@media (min-width: 900px) { .mural-grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); } }
+.pol { min-width: 0;
+  position: relative; border: 0; background: #fbf8f1; padding: 9px 9px 0; border-radius: 2px; text-align: center;
+  box-shadow: 0 10px 18px rgba(30,15,5,.45), 0 2px 3px rgba(0,0,0,.3); transform: rotate(var(--r, 0deg));
+  transition: transform .25s cubic-bezier(.2,.8,.3,1.3), box-shadow .25s; display: flex; flex-direction: column; color: #2b2b2b;
+}
+.pol:hover, .pol:focus-visible { transform: rotate(0) scale(1.05) translateY(-4px); z-index: 2; box-shadow: 0 22px 34px rgba(30,15,5,.5); outline: none; }
+.pol img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; background: linear-gradient(135deg, #c9ccd4, #9ea6b4); }
+.pol-cap { font: 1rem/1.25 "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive; min-height: 1.4em; padding: 7px 2px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pol-meta { font-size: .72rem; color: #8a8174; padding: 2px 0 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pol::before { /* tachinha */
+  content: ''; position: absolute; top: -7px; left: 50%; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ff8a8a, #c8283a 55%, #6d0f1a); box-shadow: 0 3px 4px rgba(0,0,0,.45);
+}
+.pol.pin-blue::before { background: radial-gradient(circle at 35% 30%, #a9cbff, #2f6fd6 55%, #12306b); }
+.pol.pin-gold::before { background: radial-gradient(circle at 35% 30%, #fff0b8, #d4a743 55%, #6e4f12); }
+.mural-notes { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 22px; }
+.sticky {
+  border: 0; text-align: left; padding: 16px 16px 12px; min-height: 130px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+  background: linear-gradient(180deg, #fff6b8, #f6e27d); color: #3a2a16; transform: rotate(var(--r, 0deg));
+  box-shadow: 0 12px 18px rgba(30,15,5,.4); position: relative; transition: transform .2s;
+}
+.sticky:nth-child(3n+2) { background: linear-gradient(180deg, #ffd9e4, #f7b3c7); }
+.sticky:nth-child(3n+3) { background: linear-gradient(180deg, #d8f3ff, #a9dcf2); }
+.sticky:hover { transform: rotate(0) scale(1.03); }
+.sticky::before { content: ''; position: absolute; top: -9px; left: 50%; width: 70px; height: 20px; margin-left: -35px; background: rgba(255,255,255,.55); transform: rotate(-3deg); box-shadow: 0 1px 2px rgba(0,0,0,.15); }
+.sticky p { margin: 0; font: 1.02rem/1.35 "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive; word-break: break-word; }
+.sticky span { font-size: .76rem; opacity: .7; }
+.mural-empty { text-align: center; color: #3a2210; background: rgba(255,248,230,.85); padding: 18px 20px; border-radius: 4px; max-width: 420px; margin: 40px auto; transform: rotate(-1.2deg); box-shadow: 0 10px 20px rgba(0,0,0,.3); font: 1.02rem/1.5 "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive; }
+.hidden.mural-grid, .hidden.mural-notes, .mural-empty.hidden { display: none; }
+
+/* visualizador de foto */
+#viewer { z-index: 58; background: radial-gradient(ellipse at center, rgba(20,14,8,.92), rgba(0,0,0,.97)); display: flex; flex-direction: column; padding: calc(12px + var(--safe-t)) 8px calc(12px + var(--safe-b)); gap: 12px; touch-action: pan-y; }
+#viewer-stage { flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.viewer-pol { margin: 0; background: #fbf8f1; padding: 12px 12px 0; box-shadow: 0 30px 80px rgba(0,0,0,.7); display: flex; flex-direction: column; max-width: calc(100% - 100px); max-height: 100%; transform: rotate(-.6deg); }
+.viewer-pol img { max-width: 100%; max-height: calc(100dvh - 200px); object-fit: contain; display: block; transition: opacity .5s ease; background: #222; min-width: 120px; min-height: 120px; }
+.viewer-pol img.fading { opacity: 0; }
+.viewer-pol figcaption { display: flex; flex-direction: column; align-items: center; padding: 8px 4px 10px; color: #2b2b2b; text-align: center; }
+#viewer-cap { font: 1.25rem/1.3 "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive; min-height: 1em; }
+#viewer-meta { color: #8a8174; font-size: .8rem; margin-top: 2px; }
+.viewer-nav { flex: none; width: 46px; height: 64px; border-radius: 12px; border: 1px solid rgba(255,255,255,.15); background: rgba(255,255,255,.08); font-size: 2.2rem; line-height: 1; color: #fff; }
+.viewer-nav:hover { background: rgba(255,255,255,.18); }
+.viewer-bar { align-self: center; display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; }
+.viewer-bar button, .viewer-bar a { width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(255,255,255,.08); font-size: 1.15rem; display: grid; place-items: center; color: #fff; text-decoration: none; }
+.viewer-bar button:hover, .viewer-bar a:hover { background: rgba(255,255,255,.2); }
+#viewer-count { font-size: .85rem; color: var(--muted); padding: 0 8px; min-width: 56px; text-align: center; }
+#viewer.playing .viewer-nav, #viewer.playing #viewer-del { opacity: .35; }
+@media (max-width: 600px) {
+  .viewer-nav { position: absolute; top: 45%; width: 38px; height: 54px; z-index: 2; background: rgba(0,0,0,.35); }
+  #viewer-prev { left: 4px; } #viewer-next { right: 4px; }
+  .viewer-pol { max-width: 100%; padding: 8px 8px 0; }
+  .mural-board { border-width: 9px; }
+  .mural-head { padding: 8px 10px; }
+  .mural-actions { width: 100%; }
+  .mural-actions .btn { flex: 1; font-size: .95rem; padding: .5em .7em; }
+  .mural-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 16px; }
+  .mural-cork { padding: 18px 12px 30px; }
+  .pol-cap { font-size: .9rem; }
+}

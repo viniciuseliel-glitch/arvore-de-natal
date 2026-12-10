@@ -4,7 +4,7 @@
 import { idbGet, idbSet } from './idb.js';
 
 export const DEFAULT_META = { title: 'Nossa Árvore de Natal', topper: 'dourada' };
-const KINDS = new Set(['ornament', 'photo', 'gift', 'note']);
+const KINDS = new Set(['ornament', 'photo', 'gift', 'note', 'mural']);
 
 export function newId() {
   const a = new Uint8Array(9);
@@ -163,7 +163,7 @@ export class Store extends EventTarget {
   }
 
   counts() {
-    const c = { ornament: 0, photo: 0, gift: 0, note: 0 };
+    const c = { ornament: 0, photo: 0, gift: 0, note: 0, mural: 0 };
     for (const it of this.items.values()) c[it.kind] = (c[it.kind] || 0) + 1;
     return c;
   }

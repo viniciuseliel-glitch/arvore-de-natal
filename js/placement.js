@@ -145,6 +145,7 @@ export class Placement extends EventTarget {
     }
     this.setNdc(e);
     const hit = this.ray.intersectObjects(this.decor.pickables(), true)[0];
+    if (!hit && this.sceneTap?.(this.ray)) return;
     let id = null;
     for (let o = hit?.object; o; o = o.parent) if (o.userData.itemId) { id = o.userData.itemId; break; }
     this.emit(id ? 'select' : 'deselect', { id });

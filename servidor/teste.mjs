@@ -21,6 +21,8 @@ t('item inválido é recusado', () => {
   assert.equal(limparItem({ id: '../x', kind: 'ornament', p: [0, 0, 0] }), null);
   assert.equal(limparItem({ id: 'abc123def', kind: 'ornament', p: [0, 99, 0] }), null);
   assert.equal(limparItem({ id: 'abc123def', kind: 'photo', p: [0, 1, 0] }), null);
+  assert.equal(limparItem({ id: 'abc123def', kind: 'mural', p: [0, 0, 0] }), null); // foto do mural sem foto
+  assert.equal(limparItem({ id: 'abc123def', kind: 'mural', photoId: 'foto12345', caption: 'Ceia', p: [0, 0, 0] })?.kind, 'mural');
 });
 t('meta só aceita título e estrela conhecidos', () => {
   assert.deepEqual(limparMeta({ title: 'Família Silva', topper: 'dourada', x: 1 }), { title: 'Família Silva', topper: 'dourada' });
