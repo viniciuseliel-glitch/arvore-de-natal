@@ -32,3 +32,4 @@ Legenda: `[x]` feito · `[ ]` pendente · `[!]` travado (com motivo). O `arvore-
 - [x] (3d+interface) Realidade aumentada: árvore na sala pelo celular (Android/Chrome); explicação no iPhone/PC
 - [x] (interface) Ver na TV: Chromecast pelo Chrome, espelhamento (Smart View/AirPlay), modo TV com passeio, fotos do mural e quem está online
 - [ ] (qa) testar a realidade aumentada num Android de verdade (não dá para simular aqui)
+- [x] (interface) Telão da Festa (tv.html, sem 3D) + página dos convidados (festa.html) com QR na TV; servidor aceita recado só de texto no mural

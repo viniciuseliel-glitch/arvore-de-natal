@@ -36,7 +36,7 @@ const setLoading = (t) => ($('#loading-text').textContent = t);
 // ---------- cena ----------
 setLoading('Preparando o céu de inverno…');
 await new Promise((r) => requestAnimationFrame(r));
-const stage = new Stage($('#app'), detectQuality());
+const stage = new Stage($('#app'), tvMode ? 'tv' : detectQuality());
 const env = new Environment(stage);
 setLoading('Plantando a árvore…');
 await new Promise((r) => setTimeout(r, 0));
@@ -57,6 +57,8 @@ env.setSky(localStorage.getItem('arvore:ceu') || 'aurora');
 env.setSnow(+(localStorage.getItem('arvore:neve') ?? SKIES[env.skyKey].snow));
 tree.setFrost(+(localStorage.getItem('arvore:geada') ?? 0.18));
 stage.onUpdate(() => { env.groundGlow.intensity = 0.25 + (lights.glow || 0) * 0.7; });
+// TV: menos luzes pontuais (cada uma pesa em todos os materiais); a cabana e o mural ficam só com o brilho próprio
+if (tvMode) { if (env.cabinGlow) env.cabinGlow.visible = false; board.lamp.visible = false; }
 stage.start();
 window.__arvore = { store, stage, decor, tree, lights, env, music, placement, board, get mural() { return muralUI; }, get stats() { return { fps: stage.fps, agulhas: tree.cardCount, itens: store.items.size, qualidade: stage.qualityKey }; } };
 
@@ -126,6 +128,7 @@ store.addEventListener('status', (e) => renderStatus(e.detail));
 
 function describeAction(it) {
   if (it.kind === 'photo') return `pendurou uma foto${it.caption ? `: “${it.caption}”` : ''} 📷`;
+  if (it.kind === 'mural' && !it.photoId) return 'mandou um recado para o telão 💌';
   if (it.kind === 'mural') return `pôs uma foto no mural${it.caption ? `: “${it.caption}”` : ''} 📌`;
   if (it.kind === 'gift') return `deixou um presente para ${it.to || 'alguém'} 🎁`;
   if (it.kind === 'note') return 'pendurou um recado 💌';
@@ -152,7 +155,10 @@ $('#countdown').textContent = countdownText(false);
 
 function refreshCounts() {
   const c = store.counts();
-  c.photo += c.mural || 0;
+  let wallMsgs = 0;
+  for (const it of store.items.values()) if (it.kind === 'mural' && !it.photoId) wallMsgs++;
+  c.photo += (c.mural || 0) - wallMsgs;
+  c.note += wallMsgs;
   const parts = [`🎄 ${c.ornament + c.note}`];
   if (c.photo) parts.push(`📷 ${c.photo}`);
   if (c.gift) parts.push(`🎁 ${c.gift}`);

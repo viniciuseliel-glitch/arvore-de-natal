@@ -245,7 +245,7 @@ export function initMuralUI({ store, board, $, $$, esc, toast, modal, compressPh
 
   function render() {
     list = muralPhotos(store);
-    const notes = [...store.items.values()].filter((i) => i.kind === 'note' || (i.kind === 'ornament' && i.msg) || i.kind === 'gift').sort((a, b) => (b.at || 0) - (a.at || 0));
+    const notes = [...store.items.values()].filter((i) => i.kind === 'note' || (i.kind === 'ornament' && i.msg) || i.kind === 'gift' || (i.kind === 'mural' && !i.photoId && i.msg)).sort((a, b) => (b.at || 0) - (a.at || 0));
     $('#mural-nfotos').textContent = list.length || '';
     $('#mural-nrec').textContent = notes.length || '';
     for (const b of $$('.mural-tabs button')) b.classList.toggle('sel', b.dataset.tab === tab);
@@ -270,7 +270,7 @@ export function initMuralUI({ store, board, $, $$, esc, toast, modal, compressPh
       empty.innerHTML = 'Nenhum recado ainda. Toque em <b>💌 Recado</b> na barra para escrever um!';
       empty.classList.toggle('hidden', notes.length > 0);
       $('#mural-notes').innerHTML = notes.map((n) => `<button class="sticky" data-id="${n.id}" style="--r:${((hashf(n.id) - 0.5) * 5).toFixed(2)}deg">
-        <p>${n.kind === 'gift' ? `🎁 Presente para <b>${esc(n.to || '…')}</b><br><small>(abra embaixo da árvore para ler)</small>` : `“${esc(n.msg)}”`}</p>
+        <p>${n.kind === 'mural' ? `💌 “${esc(n.msg)}”<br><small>(recado do telão da festa)</small>` : n.kind === 'gift' ? `🎁 Presente para <b>${esc(n.to || '…')}</b><br><small>(abra embaixo da árvore para ler)</small>` : `“${esc(n.msg)}”`}</p>
         <span>${esc(n.kind === 'gift' ? n.from || n.author : n.author)} · ${timeAgo(n.at || Date.now())}</span></button>`).join('');
     }
   }
@@ -345,7 +345,7 @@ export function initMuralUI({ store, board, $, $$, esc, toast, modal, compressPh
   scr.addEventListener('click', (e) => { if (e.target === scr) close(); });
   $('.mural-tabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { tab = b.dataset.tab; render(); } });
   $('#mural-grid').addEventListener('click', (e) => { const b = e.target.closest('.pol'); if (b) show(+b.dataset.i); });
-  $('#mural-notes').addEventListener('click', (e) => { const b = e.target.closest('.sticky'); if (b) { close(); goTo(b.dataset.id); } });
+  $('#mural-notes').addEventListener('click', (e) => { const b = e.target.closest('.sticky'); if (b && store.items.get(b.dataset.id)?.kind !== 'mural') { close(); goTo(b.dataset.id); } });
   $('#mural-add').addEventListener('click', () => $('#mural-input').click());
   $('#mural-input').addEventListener('change', (e) => { const f = [...e.target.files]; e.target.value = ''; if (f.length) addPhotos(f); });
   $('#mural-show').addEventListener('click', () => startShow());

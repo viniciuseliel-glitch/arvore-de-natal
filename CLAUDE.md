@@ -41,6 +41,8 @@
 | `js/mural.js` | mural da família: quadro de cortiça 3D no cenário + tela do mural (fotos e recados), visualizador, apresentação, pôr fotos direto no mural (item `kind: 'mural'`, não vai para a árvore) |
 | `js/ar.js` | realidade aumentada (WebXR immersive-ar + hit-test, Android/Chrome): leva árvore, luzes e enfeites para uma âncora na sala, só árvore e enfeites (sem neve), modo leve: sem luzes pontuais, sombras e enchimento interno |
 | `js/tv.js` | ver na TV: Chromecast/Android TV (Presentation API no PC; Google Home "Transmitir minha tela" no celular), modo TV (`?tv=1`, identidade própria `arvore:eu-tv`) |
+| `tv.html` + `js/tv-page.js` + `css/tv.css` | **Telão da Festa** (para a TV, sem 3D, leve): apresentação de fotos, presentes, recados e cartões; novidades aparecem na hora com aviso; QR pequeno fixo no canto → `festa.html`; música; tela acesa. `?tv=1` no index redireciona para cá |
+| `festa.html` + `js/festa.js` + `css/festa.css` | página dos convidados (celular, sem 3D): manda foto (item `mural` com `photoId`) e recado de Natal (item `mural` só com `msg` + `card`: vermelho/verde/dourado/azul/neve) |
 | `js/idb.js`, `js/qr.js` | IndexedDB e QR code do link |
 | `servidor/` | servidor do minipc: `server.js`, `arvores.js` (lógica + validação), `rede.js` (ponte PeerJS), `teste.mjs`, `instalar-minipc.sh` |
 | `js/photos.js` | redimensionar/comprimir fotos |

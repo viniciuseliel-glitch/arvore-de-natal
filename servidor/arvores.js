@@ -9,7 +9,7 @@ const TREE_RE = /^[a-z0-9-]{1,32}$/;
 const MAX_ITENS = 1500;
 const MAX_ARVORES = 60;
 const MAX_FOTO = 900_000; // caracteres do dataURL (~650 KB de JPEG)
-const STR = { type: 24, color: 24, finish: 16, size: 2, msg: 400, caption: 40, to: 24, from: 24, paper: 16, ribbon: 16, author: 24, authorId: 40, photoId: 40 };
+const STR = { type: 24, color: 24, finish: 16, size: 2, msg: 400, caption: 40, to: 24, from: 24, paper: 16, ribbon: 16, author: 24, authorId: 40, photoId: 40, card: 16 };
 
 const str = (v, n) => (typeof v === 'string' ? v.slice(0, n) : undefined);
 const num = (v, lo, hi) => (Number.isFinite(v) && v >= lo && v <= hi ? Math.round(v * 10000) / 10000 : undefined);
@@ -32,7 +32,9 @@ export function limparItem(it) {
     if (v !== undefined && v !== '') out[k] = v;
   }
   if (out.photoId && !ID_RE.test(out.photoId)) delete out.photoId;
-  if ((out.kind === 'photo' || out.kind === 'mural') && !out.photoId) return null;
+  if (out.kind === 'photo' && !out.photoId) return null;
+  // no mural/telão da festa: foto, ou recado só de texto (com cartão de fundo)
+  if (out.kind === 'mural' && !out.photoId && !out.msg) return null;
   out.at = num(it.at, 0, 4e12) ?? Date.now();
   return out;
 }

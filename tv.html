@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nossa Árvore de Natal — TV</title>
+  <meta name="theme-color" content="#0a1322">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/tv.css">
+</head>
+<body>
+  <!-- Telão leve para a TV: sem 3D, só fotos, presentes e recados, atualizando sozinho -->
+  <div id="snow" aria-hidden="true"></div>
+  <div id="garland" aria-hidden="true"></div>
+
+  <header id="top">
+    <div class="top-left">
+      <h1 id="title">Nossa Árvore de Natal</h1>
+      <p id="countdown"></p>
+    </div>
+    <div class="top-right">
+      <div id="counts"></div>
+      <div id="people"></div>
+    </div>
+  </header>
+
+  <main id="stage">
+    <div id="slide-a" class="slide"></div>
+    <div id="slide-b" class="slide"></div>
+  </main>
+
+  <footer id="bottom">
+    <div id="progress"><i></i></div>
+    <div class="join">
+      <div id="qr"></div>
+      <p>Mande sua foto! 📸<br><small>Aponte a câmera do celular</small></p>
+    </div>
+  </footer>
+
+  <div id="news" aria-live="polite"></div>
+  <div id="status" class="hidden"></div>
+  <button id="sound" type="button">🔈 Ligar música</button>
+
+  <div id="boot"><div class="boot-tree">🎄</div><p>Carregando as fotos da família…</p></div>
+
+  <script type="module" src="js/tv-page.js"></script>
+</body>
+</html>

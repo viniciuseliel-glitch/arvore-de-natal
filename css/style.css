@@ -466,3 +466,5 @@ body.tv-mode:has(#tv-exit.show) { cursor: default; }
 .welcome-install { margin-top: 10px; }
 @media (max-width: 700px) { .install-pill { order: 4; font-size: .8rem; min-height: 34px; padding: .3em .9em; } }
 .tv-badge { display: inline-block; margin: 0 0 .5rem; padding: .25em .8em; border-radius: 999px; background: rgba(61,220,132,.14); border: 1px solid rgba(61,220,132,.35); color: #b8f5d2; font-size: .85rem; font-weight: 600; }
+/* TV: sem desfoque por trás dos avisos (caro para o processador da TV) */
+body.tv-mode .toast, body.tv-mode .glass { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background: rgba(12,18,32,.82); }

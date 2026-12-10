@@ -3,12 +3,15 @@
 // sala, com passeio de câmera, contagem para o Natal, quem está online e as fotos do mural surgindo.
 import { muralPhotos } from './mural.js';
 
+// Telão leve da festa (tv.html, sem 3D) e página dos convidados (festa.html)
 export function tvUrl(treeId) {
-  const u = new URL(location.href);
-  u.search = '';
-  u.hash = '';
-  u.searchParams.set('arvore', treeId);
-  u.searchParams.set('tv', '1');
+  const u = new URL('tv.html', location.href);
+  if (treeId !== 'familia') u.searchParams.set('arvore', treeId);
+  return u.href;
+}
+export function festaUrl(treeId) {
+  const u = new URL('festa.html', location.href);
+  if (treeId !== 'familia') u.searchParams.set('arvore', treeId);
   return u.href;
 }
 
@@ -26,7 +29,7 @@ export function initTv({ store, music, treeId, $, esc, toast, modal, startTour, 
     try {
       const req = new PresentationRequest([url]);
       const conn = await req.start();
-      toast('📺 A árvore está indo para a TV…', { ms: 4000 });
+      toast('📺 O telão está indo para a TV…', { ms: 4000 });
       conn.addEventListener('terminate', () => toast('📺 Transmissão encerrada'));
       return true;
     } catch (err) {
@@ -43,53 +46,56 @@ export function initTv({ store, music, treeId, $, esc, toast, modal, startTour, 
   // A busca de TVs do navegador (Presentation API) só acha Chromecast/Google TV e só funciona
   // para sites no Chrome do computador; no celular o caminho certo é espelhar a tela.
   const showCast = canPresent && !isPhone;
+  void isPhone;
+
+  const guestUrl = festaUrl(treeId);
+  const shortUrl = (u) => u.replace(/^https?:\/\//, '');
 
   async function openMenu() {
-    // A família tem Android TV (Chromecast embutido): pelo celular, o caminho que funciona é o
-    // "Transmitir minha tela" do Google Home; Smart View / Transmitir tela ficam como alternativa.
-    const steps = isAndroid
-      ? `<p class="tv-badge">📺 Android TV / Google TV / Chromecast</p>
-         <ol class="tv-steps">
-           <li>Celular e TV ligados no <b>mesmo Wi-Fi</b>.</li>
-           <li>Abra o app <b>Google Home</b> (se não tiver, instale pela Play Store).</li>
-           <li>Toque na sua TV e depois em <b>Transmitir minha tela</b> → <b>Iniciar agora</b>.</li>
-           <li>Volte aqui e toque em <b>Modo TV</b>. Deite o celular para encher a tela da TV.</li>
-         </ol>
-         <p class="muted small">Atalho: puxe a barra de cima do celular e toque em <b>Transmitir tela</b>${isSamsung ? ' (ou <b>Smart View</b>)' : ''} — a Android TV aparece na lista.</p>`
+    // Telão da festa: página leve (sem 3D) que roda até em TV fraca. Jeito mais simples na Android TV:
+    // abrir o link no navegador da própria TV. Alternativa: espelhar o celular/PC.
+    const mirror = isAndroid
+      ? `<li>Celular e TV no <b>mesmo Wi-Fi</b>. No app <b>Google Home</b>: toque na TV → <b>Transmitir minha tela</b>${isSamsung ? ' (ou <b>Smart View</b> na barra de cima)' : ''}.</li>
+         <li>Volte aqui, toque em <b>Abrir o telão aqui</b> e deite o celular.</li>`
       : isIOS
-      ? `<ol class="tv-steps">
-           <li>iPhone não transmite para Android TV direto. Instale na TV um app de AirPlay (ex.: <b>AirScreen</b>, grátis na Play Store da TV).</li>
-           <li>No iPhone: <b>Central de Controle</b> → <b>Espelhar Tela</b> → escolha a TV.</li>
-           <li>Volte aqui e toque em <b>Modo TV</b>. Deite o celular.</li>
-         </ol>`
-      : `<ol class="tv-steps">
-           <li><b>Android TV / Chromecast:</b> use o botão dourado acima, ou o menu <b>⋮</b> do Chrome → <b>Transmitir…</b> → sua TV. O computador precisa estar no <b>mesmo Wi-Fi</b> da TV.</li>
-           <li>Se a TV não aparecer: confira o Wi-Fi, ligue a TV antes, e no Edge use <b>⋯ → Mais ferramentas → Transmitir mídia</b>.</li>
-           <li><b>Cabo HDMI:</b> ligue o computador na TV e toque em <b>Modo TV</b>.</li>
-         </ol>`;
+      ? `<li>Na TV, instale um app de AirPlay (ex.: <b>AirScreen</b>). No iPhone: <b>Central de Controle → Espelhar Tela</b>.</li>
+         <li>Volte aqui, toque em <b>Abrir o telão aqui</b> e deite o celular.</li>`
+      : `<li>${showCast ? 'Use o botão dourado abaixo, ou o' : 'No Chrome, use o'} menu <b>⋮ → Transmitir…</b> e escolha a TV (mesmo Wi-Fi).</li>
+         <li>Ou ligue o computador na TV pelo <b>cabo HDMI</b> e toque em <b>Abrir o telão aqui</b>.</li>`;
     await modal({
-      title: '📺 Ver a árvore na TV',
+      title: '📺 Telão da Festa na TV',
       html: `
-        ${showCast ? `<button type="button" class="btn btn-gold btn-wide" id="tv-cast">📡 Transmitir para Chromecast / Google TV</button>
-        <p class="muted small" style="margin:.4rem 0 .8rem">Acha Android TV, Google TV e Chromecast que estejam no mesmo Wi-Fi.</p>` : ''}
-        ${steps}
-        <button type="button" class="btn btn-green btn-wide" id="tv-here">🖥️ Modo TV nesta tela</button>
+        <p>Na TV aparecem as <b>fotos, presentes e recados</b>, com neve e música de Natal. O pessoal manda pelo <b>QR code</b> que fica no canto da tela e aparece na hora! Bem leve, sem a árvore 3D.</p>
+        <p class="tv-badge">📺 Jeito mais fácil: navegador da Android TV</p>
+        <ol class="tv-steps">
+          <li>Na TV, abra a <b>Play Store</b> e instale um navegador (ex.: <b>TV Bro</b>).</li>
+          <li>Abra este endereço nele:</li>
+        </ol>
+        <div class="share-row"><input id="tv-link" readonly value="${esc(shortUrl(url))}"><button type="button" class="btn btn-ghost" id="tv-copy">Copiar</button></div>
         <details class="install-help" style="margin-top:10px">
-          <summary>🌐 Abrir no navegador da TV</summary>
-          <p class="small">Se a sua TV tem navegador de internet, abra este link nela:</p>
-          <div class="share-row"><input id="tv-link" readonly value="${esc(url)}"><button type="button" class="btn btn-ghost" id="tv-copy">Copiar</button></div>
-        </details>`,
+          <summary>📱 Ou transmitir a tela para a TV</summary>
+          <ol class="tv-steps">${mirror}</ol>
+        </details>
+        ${showCast ? `<button type="button" class="btn btn-gold btn-wide" id="tv-cast" style="margin-top:10px">📡 Transmitir o telão para a TV</button>` : ''}
+        <button type="button" class="btn btn-green btn-wide" id="tv-here" style="margin-top:10px">🖥️ Abrir o telão aqui</button>
+        <details class="install-help" style="margin-top:10px">
+          <summary>🎉 Link para os convidados mandarem fotos</summary>
+          <p class="small">É o mesmo do QR code da TV. Dá para mandar no grupo da família:</p>
+          <div class="share-row"><input id="festa-link" readonly value="${esc(guestUrl)}"><button type="button" class="btn btn-ghost" id="festa-copy">Copiar</button></div>
+        </details>
+        <button type="button" class="btn btn-ghost btn-wide" id="tv-3d" style="margin-top:10px">🎄 Árvore 3D girando nesta tela (mais pesado)</button>`,
       ok: 'Fechar', cancel: '',
       onOpen: (body) => {
         const close = () => $('#modal-form').requestSubmit();
+        const copy = async (text, input, msg) => { try { await navigator.clipboard.writeText(text); toast(msg); } catch { input.select(); } };
         body.querySelector('#tv-cast')?.addEventListener('click', async () => {
           close();
-          if (!(await cast())) toast('Não achei a TV. Confira se ela está ligada e no mesmo Wi-Fi do computador, ou transmita pelo celular com o app Google Home.', { ms: 8000 });
+          if (!(await cast())) toast('Não achei a TV. Confira se ela está ligada e no mesmo Wi-Fi do computador, ou abra o link no navegador da TV.', { ms: 8000 });
         });
-        body.querySelector('#tv-here').addEventListener('click', () => { close(); enter(); });
-        body.querySelector('#tv-copy').addEventListener('click', async () => {
-          try { await navigator.clipboard.writeText(url); toast('Link do modo TV copiado'); } catch { body.querySelector('#tv-link').select(); }
-        });
+        body.querySelector('#tv-here').addEventListener('click', () => { close(); location.href = url; });
+        body.querySelector('#tv-3d').addEventListener('click', () => { close(); enter(); });
+        body.querySelector('#tv-copy').addEventListener('click', () => copy(url, body.querySelector('#tv-link'), 'Link do telão copiado'));
+        body.querySelector('#festa-copy').addEventListener('click', () => copy(guestUrl, body.querySelector('#festa-link'), 'Link dos convidados copiado'));
       },
     });
   }

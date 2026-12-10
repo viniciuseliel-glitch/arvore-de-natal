@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mande para o telão 🎄</title>
+  <meta name="theme-color" content="#8a1426">
+  <meta property="og:title" content="Mande sua foto para o telão da festa 🎄">
+  <meta property="og:description" content="Fotos e recados de Natal que aparecem na TV na hora.">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="stylesheet" href="css/festa.css">
+</head>
+<body>
+  <!-- Página levinha dos convidados: manda foto e recado de Natal para o telão da TV (sem 3D) -->
+  <div id="snow" aria-hidden="true"></div>
+  <main>
+    <header>
+      <div class="lights" aria-hidden="true"></div>
+      <h1>🎄 Telão da Festa</h1>
+      <p id="sub">Mande fotos e recados de Natal — aparecem na TV na hora!</p>
+    </header>
+
+    <section id="who" class="card">
+      <label for="name">Seu nome</label>
+      <input id="name" maxlength="24" placeholder="Ex.: Tia Rosa" autocomplete="given-name">
+    </section>
+
+    <section class="card">
+      <h2>📸 Foto</h2>
+      <div class="row">
+        <label class="btn btn-red" for="cam">📷 Tirar foto</label>
+        <label class="btn btn-ghost" for="gal">🖼️ Da galeria</label>
+      </div>
+      <input id="cam" type="file" accept="image/*" capture="environment" hidden>
+      <input id="gal" type="file" accept="image/*" multiple hidden>
+      <div id="preview" class="hidden">
+        <img id="preview-img" alt="">
+        <input id="caption" maxlength="40" placeholder="Legenda (opcional): Ceia 2026 ❤️">
+        <div class="row"><button id="send-photo" class="btn btn-gold">✨ Mandar para o telão</button><button id="cancel-photo" class="btn btn-ghost">Cancelar</button></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>💌 Recado de Natal</h2>
+      <textarea id="msg" maxlength="400" rows="3" placeholder="Feliz Natal, família! Que alegria estarmos juntos 🎄"></textarea>
+      <div class="cards" role="radiogroup" aria-label="Cor do cartão">
+        <button type="button" class="pick sel" data-card="vermelho" aria-label="Vermelho">🎄</button>
+        <button type="button" class="pick" data-card="verde" aria-label="Verde">🎁</button>
+        <button type="button" class="pick" data-card="dourado" aria-label="Dourado">⭐</button>
+        <button type="button" class="pick" data-card="azul" aria-label="Azul">❄️</button>
+        <button type="button" class="pick" data-card="neve" aria-label="Branco">⛄</button>
+      </div>
+      <div class="quick">
+        <button type="button" data-q="Feliz Natal! 🎄">Feliz Natal! 🎄</button>
+        <button type="button" data-q="Amo vocês, família! ❤️">Amo vocês ❤️</button>
+        <button type="button" data-q="Que 2027 seja maravilhoso! ✨">Feliz Ano Novo ✨</button>
+        <button type="button" data-q="Saudade de todos! 🤗">Saudade 🤗</button>
+      </div>
+      <button id="send-msg" class="btn btn-gold btn-wide">💌 Mandar recado</button>
+    </section>
+
+    <section id="mine" class="card hidden">
+      <h2>✅ Você já mandou</h2>
+      <div id="mine-list"></div>
+    </section>
+
+    <p class="foot"><span id="conn">Conectando…</span> · <a id="tree-link" href="./">Ver a árvore 3D 🎄</a></p>
+  </main>
+  <div id="toast" class="hidden"></div>
+  <script type="module" src="js/festa.js"></script>
+</body>
+</html>

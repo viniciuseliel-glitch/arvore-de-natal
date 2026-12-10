@@ -9,6 +9,8 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 export const QUALITY = {
   alto:  { label: 'Alto',  dpr: 2,    bloom: true,  bloomRes: 1,   msaa: 4, shadows: true,  shadowSize: 2048, density: 1.0,  snow: 7000, lights: 6 },
   medio: { label: 'Médio', dpr: 1.5,  bloom: true,  bloomRes: 0.6, msaa: 2, shadows: true,  shadowSize: 1024, density: 0.75, snow: 4000, lights: 4 },
+  // TV (?tv=1): processador de TV é fraco — tela desenhada em até 1280 px e ampliada, 30 quadros/s fixos
+  tv:    { label: 'TV',    dpr: 1,    bloom: true,  bloomRes: 0.3, msaa: 0, shadows: false, shadowSize: 512,  density: 0.3,  snow: 600,  lights: 1, maxW: 1280, maxFps: 30, adaptive: true },
   leve:  { label: 'Leve',  dpr: 1,    bloom: true,  bloomRes: 0.4, msaa: 0, shadows: false, shadowSize: 512,  density: 0.5,  snow: 1800, lights: 2 },
 };
 
@@ -31,9 +33,10 @@ export class Stage {
     this.time = 0;
     this.fps = 60;
     this._frames = 0; this._fpsT = 0;
+    this.adapt = 1; this._last = 0; this._slow = 0;
 
     const r = (this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', alpha: false, preserveDrawingBuffer: false }));
-    r.setPixelRatio(Math.min(devicePixelRatio, this.q.dpr));
+    r.setPixelRatio(this.pixelRatio());
     r.setSize(innerWidth, innerHeight);
     r.toneMapping = THREE.ACESFilmicToneMapping;
     r.toneMappingExposure = 1.0;
@@ -87,7 +90,7 @@ export class Stage {
     this.qualityKey = key;
     this.q = QUALITY[key];
     localStorage.setItem('arvore:qualidade', key);
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, this.q.dpr));
+    this.renderer.setPixelRatio(this.pixelRatio());
     this.renderer.shadowMap.enabled = this.q.shadows;
     this.scene.traverse((o) => { if (o.material) [].concat(o.material).forEach((m) => (m.needsUpdate = true)); });
     this.buildComposer();
@@ -101,9 +104,27 @@ export class Stage {
     // Em tela em pé, abre um pouco o campo de visão para a árvore caber inteira.
     this.camera.fov = w < h ? 50 : 40;
     this.camera.updateProjectionMatrix();
+    this.renderer.setPixelRatio(this.pixelRatio());
     this.renderer.setSize(w, h);
     this.composer.setPixelRatio(this.renderer.getPixelRatio());
     this.composer.setSize(w, h);
+  }
+
+  // Resolução de desenho: limite da qualidade, largura máxima (TV) e ajuste automático
+  pixelRatio() {
+    const byW = this.q.maxW ? this.q.maxW / Math.max(1, innerWidth) : 9;
+    return Math.max(0.35, Math.min(devicePixelRatio, this.q.dpr, byW) * this.adapt);
+  }
+
+  // Se a máquina não aguenta (TV), baixa a resolução aos poucos e, no fim, desliga o brilho
+  _adaptStep() {
+    if (!this.q.adaptive || this.renderer.xr.isPresenting) return;
+    const target = (this.q.maxFps || 60) * 0.8;
+    this._slow = this.fps < target ? this._slow + 1 : 0;
+    if (this._slow < 3) return;
+    this._slow = 0;
+    if (this.adapt > 0.56) { this.adapt = Math.max(0.55, this.adapt - 0.15); this.resize(); }
+    else if (this.bloom?.enabled) this.bloom.enabled = false;
   }
 
   onUpdate(fn) { this.updaters.add(fn); return () => this.updaters.delete(fn); }
@@ -117,6 +138,11 @@ export class Stage {
   start() {
     // setAnimationLoop (em vez de requestAnimationFrame) para funcionar também em realidade aumentada
     const loop = (time, frame) => {
+      // limite de quadros por segundo (TV): ritmo constante e processador mais folgado
+      if (this.q.maxFps && !this.renderer.xr.isPresenting) {
+        if (time - this._last < 1000 / this.q.maxFps - 3) return;
+        this._last = time;
+      }
       const dt = Math.min(this.clock.getDelta(), 0.05);
       this.time += dt;
       // Volta a girar sozinha depois de 6 s sem mexer
@@ -133,7 +159,7 @@ export class Stage {
         this.composer.render(dt);
       }
       this._frames++; this._fpsT += dt;
-      if (this._fpsT >= 1) { this.fps = this._frames / this._fpsT; this._frames = 0; this._fpsT = 0; }
+      if (this._fpsT >= 1) { this.fps = this._frames / this._fpsT; this._frames = 0; this._fpsT = 0; this._adaptStep(); }
     };
     this.renderer.setAnimationLoop(loop);
   }

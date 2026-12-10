@@ -482,6 +482,7 @@ export class Environment {
     const glow = new THREE.PointLight('#ffa64d', 6, 9, 2);
     glow.position.set(0, 1.3, 2.6);
     g.add(glow);
+    this.cabinGlow = glow;
     g.position.set(-9, groundHeight(-9, -16) - 0.1, -16);
     g.rotation.y = 0.55;
     this.group.add(g);

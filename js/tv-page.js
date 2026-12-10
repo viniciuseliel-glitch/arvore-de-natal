@@ -1,0 +1,283 @@
+// Telão leve para a TV (tv.html): sem 3D. Mostra as fotos, os presentes e os recados da árvore
+// em apresentação, e quando alguém posta algo novo aparece na hora, com aviso, para quem está assistindo.
+import { Store, newId } from './store.js';
+import { PeerBackend } from './sync-peer.js';
+import { LocalBackend } from './sync-local.js';
+import { DEFAULT_TREE } from './config.js';
+import { MusicPlayer } from './music.js';
+import { gerarQrSvg } from './qr.js';
+
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+const params = new URLSearchParams(location.search);
+const treeId = (params.get('arvore') || DEFAULT_TREE).toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 32) || DEFAULT_TREE;
+
+let me = JSON.parse(localStorage.getItem('arvore:eu-tv') || 'null');
+if (!me?.id) me = { id: newId() };
+Object.assign(me, { name: '📺 TV', color: '#2f6fd6' });
+localStorage.setItem('arvore:eu-tv', JSON.stringify(me));
+
+const store = new Store({ backend: params.has('local') ? new LocalBackend() : new PeerBackend(), treeId, me });
+const music = new MusicPlayer();
+window.__tv = { store, music };
+
+// ---------- cenário (neve e pisca-pisca em CSS, levinho) ----------
+{
+  const snow = $('#snow');
+  let h = '';
+  for (let i = 0; i < 36; i++) {
+    const size = 3 + Math.random() * 6;
+    h += `<i style="left:${(Math.random() * 100).toFixed(1)}%;width:${size.toFixed(1)}px;height:${size.toFixed(1)}px;animation-duration:${(9 + Math.random() * 12).toFixed(1)}s;animation-delay:-${(Math.random() * 20).toFixed(1)}s;opacity:${(0.35 + Math.random() * 0.5).toFixed(2)}"></i>`;
+  }
+  snow.innerHTML = h;
+  const cols = ['#ff4d5e', '#ffd34d', '#4dff88', '#4db8ff', '#ff8af0', '#ffb04d'];
+  let g = '';
+  for (let i = 0; i < 26; i++) g += `<b style="--c:${cols[i % cols.length]};animation-delay:-${(Math.random() * 3).toFixed(2)}s;top:${(Math.sin((i / 25) * Math.PI * 4) * 10 + 12).toFixed(1)}px"></b>`;
+  $('#garland').innerHTML = g;
+}
+
+// ---------- topo ----------
+function countdownText() {
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  let xmas = new Date(now.getFullYear(), 11, 25);
+  if (today > xmas) {
+    if (now.getMonth() === 11) return '🎆 Feliz Ano Novo chegando! 🎆';
+    xmas = new Date(now.getFullYear() + 1, 11, 25);
+  }
+  const d = Math.round((xmas - today) / 86400000);
+  if (d === 0) return '🎄 Feliz Natal! 🎄';
+  if (d === 1) return '✨ Amanhã é Natal! ✨';
+  return `✨ Faltam ${d} dias para o Natal ✨`;
+}
+const initials = (n) => String(n || '?').trim().split(/\s+/).slice(0, 2).map((p) => [...p][0] || '').join('').toUpperCase();
+
+function counts() {
+  const c = { photos: 0, msgs: 0, gift: 0, ornament: 0 };
+  for (const it of store.items.values()) {
+    if (isPhoto(it)) c.photos++;
+    else if (isCard(it) || it.kind === 'note') c.msgs++;
+    else if (it.kind === 'gift') c.gift++;
+    else if (it.kind === 'ornament') c.ornament++;
+  }
+  return c;
+}
+
+function renderTop() {
+  $('#title').textContent = store.meta?.title || 'Nossa Árvore de Natal';
+  document.title = `${$('#title').textContent} — TV`;
+  $('#countdown').textContent = countdownText();
+  const c = counts();
+  $('#counts').innerHTML = `<span>📷 ${c.photos}</span><span>💌 ${c.msgs}</span><span>🎁 ${c.gift}</span><span>🎄 ${c.ornament}</span>`;
+  const seen = new Set();
+  const people = (store.presence || []).filter((p) => p?.id && !seen.has(p.id) && seen.add(p.id) && !String(p.name || '').startsWith('📺'));
+  $('#people').innerHTML = people.length
+    ? people.slice(0, 7).map((p) => `<span class="av" style="background:${esc(p.color || '#2f6fd6')}">${esc(initials(p.name))}</span>`).join('') +
+      `<span class="ptxt">${people.length === 1 ? `${esc(people[0].name)} está enfeitando agora` : `${people.length} pessoas enfeitando agora`}</span>`
+    : '';
+}
+setInterval(() => ($('#countdown').textContent = countdownText()), 60000);
+
+// QR para quem está na sala entrar pelo celular
+// leva para a página levinha de mandar foto/recado (não abre a árvore 3D)
+const joinUrl = (() => { const u = new URL('festa.html', location.href); if (treeId !== DEFAULT_TREE) u.search = `?arvore=${treeId}`; return u.href; })();
+try { $('#qr').innerHTML = gerarQrSvg(joinUrl, { margem: 2 }); } catch {}
+
+// ---------- slides ----------
+const PAPER_CSS = {
+  listras: 'repeating-linear-gradient(45deg,#b3121f 0 22px,#f4efe4 22px 44px)',
+  bolinhas: 'radial-gradient(circle at 25% 25%,#f6e7c1 0 9px,transparent 10px) 0 0/44px 44px,radial-gradient(circle at 75% 75%,#f6e7c1 0 9px,transparent 10px) 0 0/44px 44px,#14603a',
+  estrelas: 'radial-gradient(circle,#e8c26e 0 5px,transparent 6px) 0 0/38px 38px,radial-gradient(circle,#e8c26e 0 3px,transparent 4px) 19px 19px/38px 38px,#16306e',
+  xadrez: 'repeating-linear-gradient(0deg,rgba(29,77,47,.75) 0 20px,transparent 20px 40px),repeating-linear-gradient(90deg,rgba(29,77,47,.75) 0 20px,transparent 20px 40px),#8a1426',
+  dourado: 'linear-gradient(135deg,#9c7228,#f3d488 35%,#c9973c 55%,#f3d488 80%,#9c7228)',
+  kraft: 'repeating-linear-gradient(90deg,rgba(0,0,0,.05) 0 2px,transparent 2px 9px),#a77b4f',
+};
+const RIBBON = { vermelho: '#c41a2a', dourado: '#d4a238', prata: '#c9ccd3', verde: '#178041', branco: '#f2f2ee', azul: '#1b4fb3' };
+const timeAgo = (at) => {
+  if (!at) return '';
+  const m = Math.round((Date.now() - at) / 60000);
+  if (m < 1) return 'agora mesmo';
+  if (m < 60) return `há ${m} min`;
+  const h = Math.round(m / 60);
+  if (h < 24) return `há ${h} h`;
+  const d = Math.round(h / 24);
+  return d === 1 ? 'ontem' : `há ${d} dias`;
+};
+const isPhoto = (it) => (it.kind === 'photo' || it.kind === 'mural') && it.photoId;
+const isCard = (it) => it.kind === 'mural' && !it.photoId && it.msg; // recado mandado na festa
+const showable = (it) => isPhoto(it) || isCard(it) || it.kind === 'gift' || it.kind === 'note';
+
+function playlist() {
+  return [...store.items.values()].filter(showable).sort((a, b) => (b.at || 0) - (a.at || 0));
+}
+
+async function buildSlide(it, fresh) {
+  const badge = fresh ? '<div class="fresh">✨ Novo!</div>' : '';
+  if (it === 'join') {
+    const c = counts();
+    return {
+      ms: 11000,
+      html: `<div class="join-slide">
+        <div class="join-qr">${$('#qr').innerHTML}</div>
+        <div class="join-txt"><h2>Mande sua foto para o telão! 📸</h2>
+          <p>Aponte a câmera do celular para o código e mande uma foto da festa ou um recado de Natal.<br>Aparece aqui na TV na hora!</p>
+          <p class="join-count">Até agora: <b>${c.photos}</b> fotos · <b>${c.msgs}</b> recados · <b>${c.gift}</b> presentes</p></div></div>`,
+    };
+  }
+  const who = esc(it.kind === 'gift' ? it.from || it.author : it.author || 'alguém');
+  const when = esc(timeAgo(it.at));
+  if (isPhoto(it)) {
+    const src = await Promise.race([store.getPhoto(it.photoId), new Promise((r) => setTimeout(() => r(null), 9000))]);
+    if (!src) return null;
+    await new Promise((r) => { const im = new Image(); im.onload = im.onerror = r; im.src = src; });
+    const tilt = (Math.random() * 4 - 2).toFixed(1);
+    return {
+      ms: 9000,
+      html: `<figure class="polaroid" style="--r:${tilt}deg">${badge}<div class="ph"><img src="${src}" alt=""></div>
+        <figcaption><span class="cap">${esc(it.caption || '')}</span><small>${who ? `por ${who}` : ''}${when ? ` · ${when}` : ''}</small></figcaption></figure>`,
+    };
+  }
+  if (it.kind === 'gift') {
+    const paper = PAPER_CSS[it.paper] || PAPER_CSS.listras;
+    const rib = RIBBON[it.ribbon] || RIBBON.dourado;
+    return {
+      ms: 9000 + Math.min(6000, (it.msg || '').length * 35),
+      html: `<div class="gift-slide">${badge}
+        <div class="gift" style="--paper:${paper};--rib:${rib}"><div class="lid"></div><div class="box"></div><div class="bow"><i></i><i></i><b></b></div></div>
+        <div class="tag"><p class="tag-to">Para: <b>${esc(it.to || '…')}</b></p><p class="tag-from">De: ${who}</p>
+          ${it.msg ? `<p class="hand">${esc(it.msg)}</p>` : ''}<small>${when}</small></div></div>`,
+    };
+  }
+  if (isCard(it)) {
+    const msg = it.msg;
+    const deco = { vermelho: '🎄', verde: '🎁', dourado: '⭐', azul: '❄️', neve: '⛄' }[it.card] || '🎄';
+    return {
+      ms: Math.min(17000, 8000 + msg.length * 45),
+      html: `<div class="card card-${esc(it.card || 'vermelho')}">${badge}<div class="card-deco">${deco}</div><p class="hand ${msg.length > 160 ? 'long' : ''}">${esc(msg)}</p><p class="card-by">— ${who}<small>${when ? ` · ${when}` : ''}</small></p></div>`,
+    };
+  }
+  if (it.kind === 'note') {
+    const msg = it.msg || it.text || '';
+    return {
+      ms: Math.min(17000, 8000 + msg.length * 45),
+      html: `<div class="note">${badge}<div class="note-pin"></div><p class="hand ${msg.length > 160 ? 'long' : ''}">${esc(msg)}</p><p class="note-by">— ${who}<small>${when ? ` · ${when}` : ''}</small></p></div>`,
+    };
+  }
+  return null;
+}
+
+let front = $('#slide-a'), back = $('#slide-b');
+let currentId = null, slideT = null, shown = 0, busy = false;
+const freshQueue = [];
+
+function setProgress(ms) {
+  const bar = $('#progress i');
+  bar.style.transition = 'none'; bar.style.width = '0%';
+  void bar.offsetWidth;
+  bar.style.transition = `width ${ms}ms linear`; bar.style.width = '100%';
+}
+
+async function next() {
+  if (busy) return;
+  busy = true;
+  clearTimeout(slideT);
+  try {
+    let it = null, fresh = false;
+    while (freshQueue.length && !it) { const id = freshQueue.shift(); it = store.items.get(id) || null; fresh = !!it; }
+    if (!it) {
+      const list = playlist();
+      shown++;
+      if (!list.length || shown % 7 === 0) it = 'join';
+      else {
+        const i = list.findIndex((x) => x.id === currentId);
+        it = list[(i + 1) % list.length];
+      }
+    }
+    let s = await buildSlide(it, fresh);
+    if (!s) { currentId = it.id; s = await buildSlide('join', false); it = 'join'; }
+    if (it !== 'join') currentId = it.id;
+    back.innerHTML = s.html;
+    back.classList.add('show');
+    front.classList.remove('show');
+    [front, back] = [back, front];
+    setTimeout(() => { if (!back.classList.contains('show')) back.innerHTML = ''; }, 1400);
+    setProgress(s.ms);
+    slideT = setTimeout(() => { busy = false; next(); }, s.ms);
+    $('#boot')?.remove();
+  } catch (e) {
+    console.warn(e);
+    slideT = setTimeout(() => { busy = false; next(); }, 3000);
+  }
+  busy = false;
+}
+
+// ---------- novidades ao vivo ----------
+function announce(text) {
+  const el = document.createElement('div');
+  el.className = 'news-item';
+  el.textContent = text;
+  $('#news').append(el);
+  setTimeout(() => el.classList.add('out'), 6500);
+  setTimeout(() => el.remove(), 7200);
+}
+function describe(it) {
+  const n = it.kind === 'gift' ? it.from || it.author : it.author;
+  if (isPhoto(it)) return `📷 ${n} acabou de postar uma foto!`;
+  if (isCard(it)) return `💌 ${n} mandou um recado!`;
+  if (it.kind === 'gift') return `🎁 ${n} deixou um presente para ${it.to || 'alguém'}!`;
+  if (it.kind === 'note') return `💌 ${n} deixou um recado!`;
+  return `🎄 ${n} pendurou um enfeite na árvore!`;
+}
+
+let started = false;
+store.addEventListener('reset', () => { renderTop(); if (!started) { started = true; next(); } });
+store.addEventListener('meta', renderTop);
+store.addEventListener('presence', renderTop);
+store.addEventListener('item-removed', ({ detail }) => { renderTop(); if (detail.item.id === currentId) { busy = false; next(); } });
+store.addEventListener('item-added', ({ detail }) => {
+  const it = detail.item;
+  renderTop();
+  if (!started) return;
+  announce(describe(it));
+  if (showable(it)) {
+    freshQueue.push(it.id);
+    if (isPhoto(it)) store.getPhoto(it.photoId); // já vai baixando
+    // mostra logo a novidade (dá 2 s para a foto chegar)
+    clearTimeout(slideT);
+    slideT = setTimeout(() => { busy = false; next(); }, 2000);
+  }
+});
+let offT = null;
+store.addEventListener('status', ({ detail }) => {
+  clearTimeout(offT);
+  if (detail === 'online') { $('#status').classList.add('hidden'); return; }
+  offT = setTimeout(() => { $('#status').textContent = '📡 Reconectando…'; $('#status').classList.remove('hidden'); }, 6000);
+});
+
+// se não vier nada (sem internet, árvore vazia), começa mesmo assim
+setTimeout(() => { if (!started) { started = true; renderTop(); next(); } }, 8000);
+
+store.start().catch(() => {});
+
+// ---------- música (a TV só deixa tocar depois de um clique/tecla do controle) ----------
+const soundBtn = $('#sound');
+function startMusic() {
+  if (music.playing) return;
+  try { music.play(); } catch {}
+  soundBtn.classList.add('hidden');
+}
+soundBtn.addEventListener('click', startMusic);
+addEventListener('keydown', (e) => { if (['Enter', ' ', 'MediaPlayPause', 'Unidentified'].includes(e.key) || e.keyCode === 13) startMusic(); });
+addEventListener('pointerdown', startMusic, { once: true });
+try { soundBtn.focus(); } catch {}
+if (localStorage.getItem('arvore:musica') === '1') { try { music.play(); } catch {} }
+setTimeout(() => { if (music.playing && document.querySelector('#sound:not(.hidden)')) soundBtn.textContent = '🔈 Ligar música'; }, 100);
+
+// tela sempre acesa
+async function keepAwake() { try { await navigator.wakeLock?.request('screen'); } catch {} }
+keepAwake();
+document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && keepAwake());
+
+// TV fica ligada dias: recarrega de madrugada para pegar versão nova do site
+setInterval(() => { const d = new Date(); if (d.getHours() === 4 && d.getMinutes() < 2 && performance.now() > 3600000) location.reload(); }, 60000);

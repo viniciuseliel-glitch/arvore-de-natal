@@ -2,6 +2,10 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
+  <script>
+    // link antigo da TV (?tv=1) → telão leve da festa (sem 3D)
+    (function () { var q = new URLSearchParams(location.search); if (q.has('tv')) { q.delete('tv'); var t = q.toString(); location.replace('tv.html' + (t ? '?' + t : '')); } })();
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <title>Nossa Árvore de Natal</title>
   <meta name="description" content="Uma árvore de Natal 3D para a família enfeitar junto: pisca-pisca, enfeites, fotos, presentes e músicas de Natal.">
