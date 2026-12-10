@@ -51,6 +51,7 @@
         <input id="welcome-name" maxlength="24" placeholder="Seu nome (ex.: Vó Maria)" required>
         <button type="submit" class="btn btn-gold btn-big">🎄 Entrar e enfeitar</button>
       </form>
+      <button type="button" id="welcome-install" class="btn btn-ghost btn-wide hidden welcome-install">📲 Instalar como app no celular ou PC</button>
       <p class="welcome-hint">🎵 Com música de Natal · melhor com som ligado</p>
     </div>
   </div>
@@ -65,6 +66,7 @@
       <span class="sep">·</span>
       <span id="counter" title="Enfeites, fotos e presentes">0 enfeites</span>
     </div>
+    <button id="install-top" class="glass pill install-pill hidden" title="Instalar a árvore como app">📲 <span>Instalar app</span></button>
     <div id="presence" class="glass pill presence-pill" title="Quem está aqui agora">
       <span id="sync-dot" class="sync-dot"></span><span id="presence-list"></span>
     </div>
@@ -176,7 +178,7 @@
         <summary>📲 Instalar como app no celular ou PC</summary>
         <p><b>Android/PC (Chrome/Edge):</b> menu ⋮ → “Instalar app” ou “Adicionar à tela inicial”.</p>
         <p><b>iPhone (Safari):</b> botão compartilhar → “Adicionar à Tela de Início”.</p>
-        <button class="btn btn-ghost btn-wide hidden" id="install-btn">⬇️ Instalar agora</button>
+        <button class="btn btn-gold btn-wide hidden" id="install-btn">📲 Instalar agora</button>
       </details>
       <details class="install-help">
         <summary>🌲 Criar outra árvore</summary>

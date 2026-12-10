@@ -39,8 +39,8 @@
 | `js/sync-local.js` / `js/sync-peer.js` | backends (local / servidor no minipc) |
 | `js/decor.js` | itens do store ↔ objetos 3D, animações, estrela do topo |
 | `js/mural.js` | mural da família: quadro de cortiça 3D no cenário + tela do mural (fotos e recados), visualizador, apresentação, pôr fotos direto no mural (item `kind: 'mural'`, não vai para a árvore) |
-| `js/ar.js` | realidade aumentada (WebXR immersive-ar + hit-test, Android/Chrome): leva árvore, luzes e enfeites para uma âncora na sala, tapete de neve, tamanho/giro |
-| `js/tv.js` | ver na TV: Chromecast (Presentation API), instruções de espelhamento, modo TV (`?tv=1`, identidade própria `arvore:eu-tv`) |
+| `js/ar.js` | realidade aumentada (WebXR immersive-ar + hit-test, Android/Chrome): leva árvore, luzes e enfeites para uma âncora na sala, só árvore e enfeites (sem neve), modo leve: sem luzes pontuais, sombras e enchimento interno |
+| `js/tv.js` | ver na TV: Chromecast/Android TV (Presentation API no PC; Google Home "Transmitir minha tela" no celular), modo TV (`?tv=1`, identidade própria `arvore:eu-tv`) |
 | `js/idb.js`, `js/qr.js` | IndexedDB e QR code do link |
 | `servidor/` | servidor do minipc: `server.js`, `arvores.js` (lógica + validação), `rede.js` (ponte PeerJS), `teste.mjs`, `instalar-minipc.sh` |
 | `js/photos.js` | redimensionar/comprimir fotos |

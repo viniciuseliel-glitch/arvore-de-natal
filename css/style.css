@@ -459,3 +459,10 @@ body.tv-mode .toast { font-size: clamp(1rem, 2.1vw, 1.6rem); padding: .8em 1.4em
 #tv-exit { position: absolute; right: 16px; bottom: 16px; padding: 10px 16px; border-radius: 999px; pointer-events: auto; cursor: pointer; opacity: 0; transition: opacity .3s; border: 1px solid var(--line); }
 #tv-exit.show { opacity: 1; }
 body.tv-mode:has(#tv-exit.show) { cursor: default; }
+.tv-steps { margin: .2rem 0 1rem; padding-left: 1.3rem; display: flex; flex-direction: column; gap: .5rem; line-height: 1.4; font-size: .97rem; }
+.tv-steps li::marker { color: var(--gold); font-weight: 700; }
+.install-pill { pointer-events: auto; border: 1px solid rgba(232,194,110,.45); background: linear-gradient(180deg, rgba(243,212,136,.25), rgba(201,151,60,.18)); color: #ffe7b0; font-weight: 600; cursor: pointer; }
+.install-pill.hidden, .welcome-install.hidden { display: none !important; }
+.welcome-install { margin-top: 10px; }
+@media (max-width: 700px) { .install-pill { order: 4; font-size: .8rem; min-height: 34px; padding: .3em .9em; } }
+.tv-badge { display: inline-block; margin: 0 0 .5rem; padding: .25em .8em; border-radius: 999px; background: rgba(61,220,132,.14); border: 1px solid rgba(61,220,132,.35); color: #b8f5d2; font-size: .85rem; font-weight: 600; }

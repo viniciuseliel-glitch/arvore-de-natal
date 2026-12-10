@@ -35,26 +35,56 @@ export function initTv({ store, music, treeId, $, esc, toast, modal, startTour, 
     }
   }
 
+  const ua = navigator.userAgent;
+  const isAndroid = /Android/i.test(ua);
+  const isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isSamsung = /SamsungBrowser|SM-[A-Z0-9]+|Samsung/i.test(ua);
+  const isPhone = isAndroid || isIOS;
+  // A busca de TVs do navegador (Presentation API) só acha Chromecast/Google TV e só funciona
+  // para sites no Chrome do computador; no celular o caminho certo é espelhar a tela.
+  const showCast = canPresent && !isPhone;
+
   async function openMenu() {
-    const r = await modal({
+    // A família tem Android TV (Chromecast embutido): pelo celular, o caminho que funciona é o
+    // "Transmitir minha tela" do Google Home; Smart View / Transmitir tela ficam como alternativa.
+    const steps = isAndroid
+      ? `<p class="tv-badge">📺 Android TV / Google TV / Chromecast</p>
+         <ol class="tv-steps">
+           <li>Celular e TV ligados no <b>mesmo Wi-Fi</b>.</li>
+           <li>Abra o app <b>Google Home</b> (se não tiver, instale pela Play Store).</li>
+           <li>Toque na sua TV e depois em <b>Transmitir minha tela</b> → <b>Iniciar agora</b>.</li>
+           <li>Volte aqui e toque em <b>Modo TV</b>. Deite o celular para encher a tela da TV.</li>
+         </ol>
+         <p class="muted small">Atalho: puxe a barra de cima do celular e toque em <b>Transmitir tela</b>${isSamsung ? ' (ou <b>Smart View</b>)' : ''} — a Android TV aparece na lista.</p>`
+      : isIOS
+      ? `<ol class="tv-steps">
+           <li>iPhone não transmite para Android TV direto. Instale na TV um app de AirPlay (ex.: <b>AirScreen</b>, grátis na Play Store da TV).</li>
+           <li>No iPhone: <b>Central de Controle</b> → <b>Espelhar Tela</b> → escolha a TV.</li>
+           <li>Volte aqui e toque em <b>Modo TV</b>. Deite o celular.</li>
+         </ol>`
+      : `<ol class="tv-steps">
+           <li><b>Android TV / Chromecast:</b> use o botão dourado acima, ou o menu <b>⋮</b> do Chrome → <b>Transmitir…</b> → sua TV. O computador precisa estar no <b>mesmo Wi-Fi</b> da TV.</li>
+           <li>Se a TV não aparecer: confira o Wi-Fi, ligue a TV antes, e no Edge use <b>⋯ → Mais ferramentas → Transmitir mídia</b>.</li>
+           <li><b>Cabo HDMI:</b> ligue o computador na TV e toque em <b>Modo TV</b>.</li>
+         </ol>`;
+    await modal({
       title: '📺 Ver a árvore na TV',
       html: `
-        ${canPresent ? `<button type="button" class="btn btn-gold btn-wide" id="tv-cast">📡 Transmitir para Chromecast / Google TV</button>
-        <p class="muted small" style="margin:.4rem 0 1rem">Funciona no Chrome do computador e em TVs com Chromecast ou Google TV na mesma rede Wi-Fi.</p>` : ''}
-        <div class="tv-ways">
-          <p><b>📱 Pelo celular (Samsung, Android):</b> puxe a barra de cima do celular, toque em <b>Smart View</b> (ou <b>Transmitir tela</b>) e escolha a TV. Depois toque em <b>Modo TV</b> aqui embaixo.</p>
-          <p><b>🍏 iPhone:</b> Central de Controle → <b>Espelhar Tela</b> (TV com AirPlay ou Apple TV), depois <b>Modo TV</b>.</p>
-          <p><b>💻 Computador (Chrome):</b> menu <b>⋮</b> → <b>Transmitir…</b> → escolha a TV.</p>
-          <p><b>📺 TV com navegador ou cabo HDMI:</b> abra este link na TV:</p>
+        ${showCast ? `<button type="button" class="btn btn-gold btn-wide" id="tv-cast">📡 Transmitir para Chromecast / Google TV</button>
+        <p class="muted small" style="margin:.4rem 0 .8rem">Acha Android TV, Google TV e Chromecast que estejam no mesmo Wi-Fi.</p>` : ''}
+        ${steps}
+        <button type="button" class="btn btn-green btn-wide" id="tv-here">🖥️ Modo TV nesta tela</button>
+        <details class="install-help" style="margin-top:10px">
+          <summary>🌐 Abrir no navegador da TV</summary>
+          <p class="small">Se a sua TV tem navegador de internet, abra este link nela:</p>
           <div class="share-row"><input id="tv-link" readonly value="${esc(url)}"><button type="button" class="btn btn-ghost" id="tv-copy">Copiar</button></div>
-        </div>
-        <button type="button" class="btn btn-green btn-wide" id="tv-here" style="margin-top:12px">🖥️ Modo TV nesta tela</button>`,
+        </details>`,
       ok: 'Fechar', cancel: '',
       onOpen: (body) => {
         const close = () => $('#modal-form').requestSubmit();
         body.querySelector('#tv-cast')?.addEventListener('click', async () => {
           close();
-          if (!(await cast())) toast('Não achei uma TV para transmitir. Confira se a TV e o computador estão no mesmo Wi-Fi, ou use o espelhamento de tela.', { ms: 7000 });
+          if (!(await cast())) toast('Não achei a TV. Confira se ela está ligada e no mesmo Wi-Fi do computador, ou transmita pelo celular com o app Google Home.', { ms: 8000 });
         });
         body.querySelector('#tv-here').addEventListener('click', () => { close(); enter(); });
         body.querySelector('#tv-copy').addEventListener('click', async () => {
@@ -62,7 +92,6 @@ export function initTv({ store, music, treeId, $, esc, toast, modal, startTour, 
         });
       },
     });
-    return r;
   }
 
   // ---------- modo TV ----------
@@ -115,8 +144,17 @@ export function initTv({ store, music, treeId, $, esc, toast, modal, startTour, 
     photoT = setInterval(nextPhoto, 11000);
     if (!music.playing) music.play();
     setTimeout(() => { if (audioCtx?.()?.state !== 'running') $('#tv-sound').classList.remove('hidden'); }, 1200);
+    // tela cheia, deitado e sem apagar a tela (importante quando o celular está espelhando na TV)
     try { await document.documentElement.requestFullscreen?.(); } catch {}
+    try { await screen.orientation?.lock?.('landscape'); } catch {}
+    keepAwake();
   }
+
+  let wake = null;
+  async function keepAwake() {
+    try { wake = await navigator.wakeLock?.request('screen'); } catch {}
+  }
+  document.addEventListener('visibilitychange', () => { if (on && document.visibilityState === 'visible') keepAwake(); });
 
   function exit() {
     if (!on) return;
@@ -126,6 +164,8 @@ export function initTv({ store, music, treeId, $, esc, toast, modal, startTour, 
     $('#tv-photo').classList.remove('show');
     clearInterval(photoT);
     stopTour();
+    wake?.release?.().catch(() => {}); wake = null;
+    try { screen.orientation?.unlock?.(); } catch {}
     if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
   }
 

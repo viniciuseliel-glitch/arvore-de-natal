@@ -566,9 +566,36 @@ $('#share-copy').addEventListener('click', async () => {
   catch { $('#share-link').select(); document.execCommand('copy'); toast('Link copiado!'); }
 });
 $('#share-native').addEventListener('click', () => navigator.share?.({ title: store.meta.title, text: 'Vem enfeitar a nossa árvore de Natal comigo! 🎄', url: shareLink() }).catch(() => {}));
+// ---------- instalar como app ----------
 let installEvt = null;
-addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; $('#install-btn').classList.remove('hidden'); });
-$('#install-btn').addEventListener('click', async () => { if (!installEvt) return; installEvt.prompt(); await installEvt.userChoice; installEvt = null; $('#install-btn').classList.add('hidden'); });
+const INSTALL_BTNS = ['#install-top', '#welcome-install', '#install-btn'];
+const isInstalled = () => matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true;
+function syncInstallBtns() { for (const id of INSTALL_BTNS) $(id).classList.toggle('hidden', isInstalled()); }
+syncInstallBtns();
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; syncInstallBtns(); });
+addEventListener('appinstalled', () => { installEvt = null; for (const id of INSTALL_BTNS) $(id).classList.add('hidden'); toast('📲 App instalado! Procure a árvore na tela inicial.', { ms: 5000 }); });
+async function installApp() {
+  if (installEvt) {
+    installEvt.prompt();
+    const { outcome } = await installEvt.userChoice.catch(() => ({}));
+    installEvt = null;
+    if (outcome === 'accepted') for (const id of INSTALL_BTNS) $(id).classList.add('hidden');
+    return;
+  }
+  const ua = navigator.userAgent;
+  const ios = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const samsungNet = /SamsungBrowser/i.test(ua);
+  const android = /Android/i.test(ua);
+  const steps = ios
+    ? '<ol class="tv-steps"><li>Abra o link no <b>Safari</b>.</li><li>Toque no botão <b>Compartilhar</b> (quadrado com seta para cima).</li><li>Toque em <b>Adicionar à Tela de Início</b> e depois em <b>Adicionar</b>.</li></ol>'
+    : samsungNet
+    ? '<ol class="tv-steps"><li>Toque no menu <b>☰</b> embaixo.</li><li>Toque em <b>Adicionar página a</b> → <b>Tela inicial</b>.</li></ol>'
+    : android
+    ? '<ol class="tv-steps"><li>No <b>Chrome</b>, toque no menu <b>⋮</b> (em cima, à direita).</li><li>Toque em <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.</li><li>Confirme em <b>Instalar</b>.</li></ol>'
+    : '<ol class="tv-steps"><li>No <b>Chrome</b> ou <b>Edge</b>, clique no ícone de instalar na barra de endereço (um monitor com seta) ou no menu <b>⋮</b> → <b>Instalar</b>.</li><li>Confirme em <b>Instalar</b>. A árvore abre numa janela própria, como um programa.</li></ol>';
+  await modal({ title: '📲 Instalar a árvore como app', html: `<p>Assim ela fica com ícone na tela inicial, abre em tela cheia e funciona até com internet ruim.</p>${steps}`, ok: 'Entendi', cancel: '' });
+}
+for (const id of INSTALL_BTNS) $(id).addEventListener('click', installApp);
 $('#new-tree').addEventListener('click', async () => {
   const r = await modal({ title: '🌲 Árvore nova', html: '<label>Nome da árvore nova</label><input name="title" maxlength="40" placeholder="Ex.: Árvore dos amigos" required>', ok: 'Criar' });
   if (!r?.title) return;

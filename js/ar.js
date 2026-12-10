@@ -1,8 +1,7 @@
 // Realidade aumentada: põe a árvore da família (com enfeites, fotos, presentes e pisca-pisca)
-// no chão da sua sala, pela câmera do celular. WebXR "immersive-ar" com hit-test
+// no chão da sua sala, pela câmera do celular. Fica só a árvore e os enfeites (sem neve), em modo leve. WebXR "immersive-ar" com hit-test
 // (Chrome no Android com o Google Play Services para RA). Sem suporte → explica o porquê.
 import * as THREE from 'three';
-import { groundHeight } from './environment.js';
 import { TREE_H } from './tree.js';
 
 const MIN_S = 0.12, MAX_S = 1.0;   // de árvore de mesa (~30 cm) a tamanho real (~2,7 m com a estrela)
@@ -28,36 +27,6 @@ export const AR_WHY = {
   desktop: 'A realidade aumentada usa a câmera do celular. Abra este link num celular Android com o Chrome para colocar a árvore na sua sala.',
 };
 
-function snowPatch() {
-  // tapetinho de neve redondo embaixo da árvore, com borda que some no chão
-  const geo = new THREE.CircleGeometry(2.05, 72, 0, Math.PI * 2);
-  geo.rotateX(-Math.PI / 2);
-  const p = geo.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), z = p.getZ(i), d = Math.hypot(x, z);
-    p.setY(i, Math.max(0, groundHeight(x, z)) * (1 - THREE.MathUtils.smoothstep(d, 1.2, 2.05)) + 0.004);
-  }
-  geo.computeVertexNormals();
-  const cv = document.createElement('canvas');
-  cv.width = cv.height = 256;
-  const g = cv.getContext('2d');
-  const gr = g.createRadialGradient(128, 128, 40, 128, 128, 128);
-  gr.addColorStop(0, '#fff'); gr.addColorStop(0.62, '#fff'); gr.addColorStop(0.86, 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
-  // bordas irregulares
-  g.globalCompositeOperation = 'destination-out';
-  for (let i = 0; i < 160; i++) {
-    const a = Math.random() * Math.PI * 2, r = 100 + Math.random() * 30;
-    g.fillStyle = `rgba(0,0,0,${0.15 + Math.random() * 0.4})`;
-    g.beginPath(); g.arc(128 + Math.cos(a) * r, 128 + Math.sin(a) * r, 4 + Math.random() * 12, 0, 7); g.fill();
-  }
-  const alpha = new THREE.CanvasTexture(cv);
-  const mat = new THREE.MeshStandardMaterial({ color: '#f3f7ff', roughness: 0.9, alphaMap: alpha, transparent: true, depthWrite: false });
-  const m = new THREE.Mesh(geo, mat);
-  m.renderOrder = -1;
-  return m;
-}
-
 function blob(color, inner, outer, size) {
   const cv = document.createElement('canvas');
   cv.width = cv.height = 128;
@@ -80,16 +49,10 @@ export class ArMode {
     this.anchor.visible = false;
     this.content = new THREE.Group();     // árvore + luzes + enfeites (escala e giro)
     this.anchor.add(this.content);
-    this.patch = snowPatch();
-    this.content.add(this.patch);
-    // sombra suave de contato e brilho quente do pisca-pisca no chão
-    this.shadow = blob('#ffffff', 'rgba(0,0,0,0.55)', 'rgba(0,0,0,0)', 1.7);
-    this.shadow.position.y = 0.006;
+    // só uma sombra bem suave no pé, para a árvore "pisar" no chão (sem neve)
+    this.shadow = blob('#ffffff', 'rgba(0,0,0,0.38)', 'rgba(0,0,0,0)', 1.5);
+    this.shadow.position.y = 0.004;
     this.content.add(this.shadow);
-    this.glow = blob('#ffffff', 'rgba(255,190,110,0.45)', 'rgba(255,170,90,0)', 3.2);
-    this.glow.material.blending = THREE.AdditiveBlending;
-    this.glow.position.y = 0.012;
-    this.content.add(this.glow);
     // anel que mostra onde a árvore vai ficar
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.11, 0.135, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffe3a1' }));
     const dot = new THREE.Mesh(new THREE.CircleGeometry(0.025, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffffff' }));
@@ -145,13 +108,24 @@ export class ArMode {
       moon: [env.moonLight.color.clone(), env.moonLight.intensity, env.moonLight.castShadow],
       glowParent: env.groundGlow.parent,
       bloom: stage.bloom?.enabled,
+      shadows: stage.renderer.shadowMap.enabled,
+      frost: this.tree.u.frost.value,
+      needles: this.tree.needles.count,
+      points: this.lights.points.map((l) => l.visible),
+      gifts: [...this.decor.objects.values()].filter((o) => o.userData.kind === 'gift').map((o) => [o, o.position.y]),
       cam: { pos: stage.camera.position.clone(), quat: stage.camera.quaternion.clone(), target: stage.controls.target.clone() },
     };
     for (const o of scene.children) o.visible = false;
     // árvore, pisca-pisca e enfeites vão para a âncora
     for (const g of [this.tree.group, this.lights.group, this.decor.group]) { this.content.add(g); g.visible = true; }
     this.content.add(env.groundGlow);
-    env.groundGlow.visible = true;
+    // modo leve: sem as luzes pontuais (o que mais pesa no celular), sem o enchimento interno,
+    // sem neve nos galhos; presentes direto no chão
+    env.groundGlow.visible = false;
+    for (const l of this.lights.points) l.visible = false;
+    this.tree.needles.count = this.tree.coreCount || this.tree.needles.count;
+    this.tree.setFrost(0);
+    for (const [o] of this.saved.gifts) o.position.y = -0.002;
     scene.add(this.anchor, this.reticle);
     this.anchor.visible = false;
     this.placed = false;
@@ -162,6 +136,7 @@ export class ArMode {
     env.hemi.color.set('#fff6ea'); env.hemi.groundColor.set('#8a7a6a'); env.hemi.intensity = 1.1;
     env.hemi.visible = true;
     env.moonLight.color.set('#fff3e2'); env.moonLight.intensity = 0.9; env.moonLight.castShadow = false;
+    stage.renderer.shadowMap.enabled = false; // sem sombras em tempo real (pesadas no celular)
     env.moonLight.visible = true;
     if (stage.bloom) stage.bloom.enabled = false;
     this.apply();
@@ -180,6 +155,12 @@ export class ArMode {
     env.hemi.color.copy(s.hemi[0]); env.hemi.groundColor.copy(s.hemi[1]); env.hemi.intensity = s.hemi[2];
     env.moonLight.color.copy(s.moon[0]); env.moonLight.intensity = s.moon[1]; env.moonLight.castShadow = s.moon[2];
     if (stage.bloom) stage.bloom.enabled = s.bloom;
+    this.tree.setFrost(s.frost);
+    stage.renderer.shadowMap.enabled = s.shadows;
+    this.tree.needles.count = s.needles;
+    this.lights.points.forEach((l, i) => (l.visible = s.points[i] ?? true));
+    env.groundGlow.visible = true;
+    for (const [o, y] of s.gifts) if (o.parent) o.position.y = y;
     stage.camera.position.copy(s.cam.pos);
     stage.camera.quaternion.copy(s.cam.quat);
     stage.controls.target.copy(s.cam.target);
@@ -214,6 +195,7 @@ export class ArMode {
     this.setHint('Aponte o celular para o chão e mexa devagar até aparecer o anel dourado…');
     r.xr.enabled = true;
     r.xr.setReferenceSpaceType('local');
+    r.xr.setFramebufferScaleFactor(0.75); // menos pixels = celular mais frio
     await r.xr.setSession(session);
     this.offFrame = this.stage.onUpdate(this._onFrame);
     session.addEventListener('select', () => this.place());
@@ -240,8 +222,6 @@ export class ArMode {
 
   frame(dt, t, frame) {
     if (!frame || !this.session) return;
-    // brilho no chão acompanha o pisca-pisca
-    this.glow.material.opacity = 0.55 + (this.lights.glow || 0) * 0.6;
     if (this.placed || !this.hitSource) return;
     const ref = this.stage.renderer.xr.getReferenceSpace();
     const hits = frame.getHitTestResults(this.hitSource);

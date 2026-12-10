@@ -253,6 +253,7 @@ export class Tree {
     addSprig(new THREE.Vector3(0, TREE_H - 0.12, 0), up.clone(), 0.16, 1.05, 0.5);
 
     // enchimento interno escuro (esconde o vazio entre os galhos)
+    const coreCount = cards.length; // sem o enchimento (modo leve da realidade aumentada)
     const fill = Math.round(1900 * density);
     for (let i = 0; i < fill; i++) {
       const y = TREE_BASE + 0.05 + R() * (TREE_H - TREE_BASE - 0.3);
@@ -305,6 +306,7 @@ export class Tree {
     this.needles = mesh;
     this.group.add(mesh);
     this.cardCount = N;
+    this.coreCount = coreCount;
 
     // galhos
     const bg = mergeGeometries(branchGeos.map((g) => { g.deleteAttribute('uv'); return g; }));
