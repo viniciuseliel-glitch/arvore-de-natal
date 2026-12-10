@@ -93,6 +93,8 @@
   <div id="sidebtns" class="hidden">
     <button class="glass round" id="btn-undo" title="Desfazer (Ctrl+Z)">↶</button>
     <button class="glass round" id="btn-tour" title="Passeio automático">🎥</button>
+    <button class="glass round hidden" id="btn-ar" title="Ver a árvore na sua sala (realidade aumentada)">📱</button>
+    <button class="glass round" id="btn-tv" title="Ver na TV">📺</button>
     <button class="glass round" id="btn-shot" title="Tirar foto da árvore">📸</button>
     <button class="glass round" id="btn-full" title="Tela cheia (F)">⛶</button>
     <button class="glass round" id="btn-hide" title="Esconder botões (H)">👁</button>
@@ -150,6 +152,10 @@
       <div class="opt-row"><span class="opt-label">Neve nos galhos</span><input type="range" id="frost-amt" min="0" max="1" step="0.01" value="0.35"></div>
       <div class="opt-row"><span class="opt-label">Qualidade</span><div id="quality-opts" class="chips"></div></div>
       <div class="opt-row"><span class="opt-label">Girar sozinha</span><label class="switch"><input type="checkbox" id="auto-rotate" checked><span></span></label></div>
+      <div class="ar-card">
+        <button class="btn btn-gold btn-wide" id="scene-ar">📱 Ver a árvore na sua sala</button>
+        <p class="muted small" id="ar-info">Realidade aumentada: a câmera do celular mostra a árvore da família de pé no chão da sua casa.</p>
+      </div>
       <p class="muted small" id="fps-info"></p>
     </div>
   </section>
@@ -163,6 +169,7 @@
         <a class="btn btn-green btn-wide" id="share-wa" target="_blank" rel="noopener">💬 Enviar pelo WhatsApp</a>
         <button class="btn btn-ghost btn-wide" id="share-native">📤 Compartilhar…</button>
       </div>
+      <button class="btn btn-ghost btn-wide" id="share-tv">📺 Ver a árvore na TV</button>
       <div id="share-qr" class="share-qr"></div>
       <div id="sync-info" class="sync-info"></div>
       <details class="install-help">
@@ -244,6 +251,30 @@
       <a id="viewer-dl" title="Baixar a foto" download>⬇</a>
       <button id="viewer-del" title="Tirar a foto">🗑</button>
       <button id="viewer-close" title="Fechar">✕</button>
+    </div>
+  </div>
+
+  <!-- Modo TV -->
+  <div id="tv-overlay" class="hidden" aria-hidden="true">
+    <div class="tv-corner tv-tl"><h1 id="tv-title"></h1><p id="tv-countdown"></p></div>
+    <div class="tv-corner tv-tr" id="tv-people"></div>
+    <figure id="tv-photo"><img id="tv-photo-img" alt=""><figcaption><span id="tv-photo-cap"></span><small id="tv-photo-by"></small></figcaption></figure>
+    <div class="tv-corner tv-bl"><span class="tv-link-hint">🎄 Enfeite junto pelo celular: abra o link da família</span></div>
+    <button id="tv-sound" class="btn btn-gold hidden">🔈 Clique para ligar a música</button>
+    <button id="tv-exit" class="glass">✕ Sair do modo TV</button>
+  </div>
+
+  <!-- Realidade aumentada (fica por cima da câmera do celular) -->
+  <div id="ar-overlay" class="hidden">
+    <div class="ar-top"><p id="ar-hint"></p></div>
+    <div class="ar-bar">
+      <label class="ar-size"><span>Tamanho</span><input type="range" id="ar-size" aria-label="Tamanho da árvore"><b id="ar-size-label"></b></label>
+      <div class="ar-btns">
+        <button id="ar-left" class="ar-when-placed" aria-label="Girar para a esquerda">⟲</button>
+        <button id="ar-right" class="ar-when-placed" aria-label="Girar para a direita">⟳</button>
+        <button id="ar-move" class="ar-when-placed">📍 Mudar lugar</button>
+        <button id="ar-exit">✕ Sair</button>
+      </div>
     </div>
   </div>
 

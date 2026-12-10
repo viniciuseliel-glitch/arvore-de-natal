@@ -95,6 +95,7 @@ export class Stage {
   }
 
   resize() {
+    if (this.renderer.xr.isPresenting) return;
     const w = innerWidth, h = innerHeight;
     this.camera.aspect = w / h;
     // Em tela em pé, abre um pouco o campo de visão para a árvore caber inteira.
@@ -114,8 +115,8 @@ export class Stage {
   }
 
   start() {
-    const loop = () => {
-      this._raf = requestAnimationFrame(loop);
+    // setAnimationLoop (em vez de requestAnimationFrame) para funcionar também em realidade aumentada
+    const loop = (time, frame) => {
       const dt = Math.min(this.clock.getDelta(), 0.05);
       this.time += dt;
       // Volta a girar sozinha depois de 6 s sem mexer
@@ -123,13 +124,18 @@ export class Stage {
         this._idleT += dt;
         if (this._idleT > 6) this.controls.autoRotate = true;
       }
-      for (const fn of this.updaters) fn(dt, this.time);
-      this.controls.update(dt);
-      this.composer.render(dt);
+      for (const fn of this.updaters) fn(dt, this.time, frame);
+      if (this.renderer.xr.isPresenting) {
+        // em realidade aumentada não há pós-processamento: desenha direto sobre a câmera do celular
+        this.renderer.render(this.scene, this.camera);
+      } else {
+        this.controls.update(dt);
+        this.composer.render(dt);
+      }
       this._frames++; this._fpsT += dt;
       if (this._fpsT >= 1) { this.fps = this._frames / this._fpsT; this._frames = 0; this._fpsT = 0; }
     };
-    loop();
+    this.renderer.setAnimationLoop(loop);
   }
 
   // Foto da árvore em alta resolução (2x), sem a interface.

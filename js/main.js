@@ -12,19 +12,24 @@ import { LocalBackend } from './sync-local.js';
 import { PeerBackend } from './sync-peer.js';
 import { DEFAULT_TREE } from './config.js';
 import { compressPhoto } from './photos.js';
-import { MusicPlayer, SONGS } from './music.js';
+import { MusicPlayer, SONGS, audioCtx } from './music.js';
 import { Sfx } from './sfx.js';
 import { gerarQrSvg } from './qr.js';
 import { idbGet } from './idb.js';
 import { MuralBoard, initMuralUI } from './mural.js';
+import { ArMode, arSupport, AR_WHY } from './ar.js';
+import { initTv } from './tv.js';
 import { $, $$, esc, toast, toggleDrawer, closeDrawers, modal, isModalOpen, wirePickers, lightbox, ornamentThumb, initials, timeAgo } from './ui.js';
 
 const params = new URLSearchParams(location.search);
 const treeId = (params.get('arvore') || DEFAULT_TREE).toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 32) || DEFAULT_TREE;
 const AVATAR_COLORS = ['#c8283a', '#1f7a4a', '#2f6fd6', '#b8862f', '#8a3fc8', '#d6467e', '#159a8f', '#d26a1f'];
 
-let me = JSON.parse(localStorage.getItem('arvore:eu') || 'null');
+// ?tv=1: modo TV (transmitido para a TV); entra com identidade própria, sem tela de boas-vindas
+const tvMode = params.has('tv');
+let me = JSON.parse(localStorage.getItem(tvMode ? 'arvore:eu-tv' : 'arvore:eu') || 'null');
 if (!me?.id) me = { id: newId(), name: '', color: AVATAR_COLORS[Math.floor(Math.random() * AVATAR_COLORS.length)] };
+if (tvMode) { me.name = '📺 TV'; me.color = '#2f6fd6'; localStorage.setItem('arvore:eu-tv', JSON.stringify(me)); }
 
 const setLoading = (t) => ($('#loading-text').textContent = t);
 
@@ -66,7 +71,7 @@ setTimeout(() => $('#loading').remove(), 900);
 // ---------- boas-vindas ----------
 $('#welcome-countdown').textContent = countdownText(true);
 $('#welcome-name').value = me.name || '';
-$('#welcome').classList.remove('hidden');
+if (!tvMode) $('#welcome').classList.remove('hidden');
 if (me.name) $('#welcome-form button').textContent = `🎄 Entrar como ${me.name}`;
 $('#welcome-name').addEventListener('input', () => ($('#welcome-form button').textContent = '🎄 Entrar e enfeitar'));
 
@@ -471,6 +476,37 @@ $('#tool-mural').addEventListener('click', () => { closeDrawers(); hideCard(); p
 placement.sceneTap = (ray) => { if (!board.hit(ray)) return false; muralUI.open(); return true; };
 board.refresh();
 
+// ---------- realidade aumentada: a árvore na sua sala ----------
+const ar = new ArMode({ stage, env, tree, lights, decor, board, music, toast, $ });
+window.__arvore.ar = ar;
+let arOk = null;
+arSupport().then((r) => {
+  arOk = r;
+  $('#btn-ar').classList.toggle('hidden', !r.ok);
+  if (!r.ok) $('#ar-info').textContent = AR_WHY[r.why] || AR_WHY.desktop;
+});
+async function startAr() {
+  closeDrawers(); hideCard(); placement.cancel(); hidePlaceHint();
+  if (!arOk?.ok) {
+    await modal({ title: '📱 A árvore na sua sala', html: `<p>${esc(AR_WHY[arOk?.why] || AR_WHY.desktop)}</p>`, ok: 'Entendi', cancel: '' });
+    return;
+  }
+  if (!localStorage.getItem('arvore:ar-dica')) {
+    const r = await modal({ title: '📱 A árvore na sua sala', html: '<p>O celular vai abrir a câmera. Aponte para o <b>chão</b> e mexa o celular devagar até aparecer um <b>anel dourado</b>. Aí é só tocar na tela para a árvore aparecer!</p><p class="muted small">Dica: funciona melhor com o ambiente bem iluminado e um chão que não seja todo liso.</p>', ok: 'Abrir a câmera', cancel: 'Agora não' });
+    if (!r) return;
+    localStorage.setItem('arvore:ar-dica', '1');
+  }
+  ar.enter();
+}
+$('#btn-ar').addEventListener('click', startAr);
+
+// ---------- ver na TV ----------
+const tv = initTv({ store, music, treeId, $, esc, toast, modal, startTour: (o) => startTour(o), stopTour: () => stopTour(), countdownText, initials, audioCtx });
+window.__arvore.tv = tv;
+$('#btn-tv').addEventListener('click', () => { closeDrawers(); hideCard(); tv.openMenu(); });
+$('#share-tv').addEventListener('click', () => { closeDrawers(); tv.openMenu(); });
+$('#scene-ar').addEventListener('click', startAr);
+
 // ---------- cenário ----------
 $('#sky-opts').innerHTML = Object.entries(SKIES).map(([k, s]) => `<button class="sky" data-sky="${k}" style="background:${s.preview}">${s.label}</button>`).join('');
 function syncSky() { for (const b of $$('#sky-opts .sky')) b.classList.toggle('sel', b.dataset.sky === env.skyKey); }
@@ -580,7 +616,8 @@ $('#btn-shot').addEventListener('click', () => {
 // passeio de câmera (cinematográfico)
 let tourOff = null;
 $('#btn-tour').addEventListener('click', () => (tourOff ? stopTour() : startTour()));
-function startTour() {
+function startTour({ silent = false } = {}) {
+  if (tourOff) return;
   closeDrawers(); hideCard();
   $('#btn-tour').classList.add('on');
   const c = stage.controls;
@@ -593,14 +630,14 @@ function startTour() {
     stage.camera.position.lerp({ x: Math.sin(a) * r, y, z: Math.cos(a) * r }, Math.min(1, dt * 1.5));
     c.target.lerp({ x: 0, y: 1.15 + Math.sin(t * 0.17) * 0.3, z: 0 }, Math.min(1, dt * 1.5));
   });
-  toast('🎥 Passeio pela árvore — toque na tela para parar', { ms: 2600 });
+  if (!silent) toast('🎥 Passeio pela árvore — toque na tela para parar', { ms: 2600 });
 }
 function stopTour() {
   tourOff?.(); tourOff = null;
   stage.controls.enabled = true;
   $('#btn-tour').classList.remove('on');
 }
-stage.renderer.domElement.addEventListener('pointerdown', () => { if (tourOff) stopTour(); });
+stage.renderer.domElement.addEventListener('pointerdown', () => { if (tourOff && !tv.isOn()) stopTour(); });
 
 // ---------- teclado ----------
 addEventListener('keydown', (e) => {
@@ -617,4 +654,10 @@ addEventListener('keydown', (e) => {
 // ---------- app instalável ----------
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
+// ?tv=1: entra direto no modo TV (depois que tudo acima está pronto)
+if (tvMode) {
+  store.start().catch(() => toast('Não consegui falar com o servidor agora. Vou tentando de novo 🙏', { ms: 5000 }));
+  tv.enter();
 }

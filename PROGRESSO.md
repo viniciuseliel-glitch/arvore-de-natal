@@ -29,3 +29,6 @@ Legenda: `[x]` feito · `[ ]` pendente · `[!]` travado (com motivo). O `arvore-
 ### Fase 5 — pedidos depois de publicar
 - [x] (3d) agulhas em alta resolução e raminhos com volume; floresta de pinheiros de verdade e cordilheira ao fundo
 - [x] (interface+3d+colaboracao) Mural da família: quadro 3D no cenário + tela com todas as fotos, recados, visualizador, apresentação, baixar foto, pôr fotos direto no mural (servidor aceita `mural`)
+- [x] (3d+interface) Realidade aumentada: árvore na sala pelo celular (Android/Chrome); explicação no iPhone/PC
+- [x] (interface) Ver na TV: Chromecast pelo Chrome, espelhamento (Smart View/AirPlay), modo TV com passeio, fotos do mural e quem está online
+- [ ] (qa) testar a realidade aumentada num Android de verdade (não dá para simular aqui)

@@ -107,8 +107,10 @@ export class Decor {
     this.anims.add(a);
   }
 
-  sparkle(at) {
+  sparkle(atWorld) {
     const N = 46;
+    // coordenadas do grupo dos enfeites (que pode estar na sua sala, em realidade aumentada)
+    const at = this.group.worldToLocal(atWorld.clone());
     const g = new THREE.BufferGeometry();
     const pos = new Float32Array(N * 3), vel = [];
     for (let i = 0; i < N; i++) {
@@ -118,7 +120,7 @@ export class Decor {
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     const m = new THREE.PointsMaterial({ color: new THREE.Color('#ffe6a0').multiplyScalar(3), size: 0.025, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
     const pts = new THREE.Points(g, m);
-    this.stage.scene.add(pts);
+    this.group.add(pts);
     this.tween(1.3, (e) => {
       for (let i = 0; i < N; i++) {
         const v = vel[i];
@@ -126,7 +128,7 @@ export class Decor {
       }
       g.attributes.position.needsUpdate = true;
       m.opacity = 1 - e;
-    }, () => { this.stage.scene.remove(pts); g.dispose(); m.dispose(); }, (t) => 1 - Math.pow(1 - t, 2));
+    }, () => { this.group.remove(pts); g.dispose(); m.dispose(); }, (t) => 1 - Math.pow(1 - t, 2));
   }
 
   openGift(id) {
@@ -147,10 +149,10 @@ export class Decor {
   setTopper(kind) {
     if (this.topperKind === kind) return;
     this.topperKind = kind;
-    if (this.topper) { this.stage.scene.remove(this.topper); }
+    if (this.topper) { this.group.remove(this.topper); }
     this.topper = makeTopper(kind);
     this.topper.position.set(0, TREE_H + 0.06, 0);
-    this.stage.scene.add(this.topper);
+    this.group.add(this.topper);
   }
 
   select(id) {

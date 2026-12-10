@@ -409,3 +409,53 @@ body.ui-hidden #topbar, body.ui-hidden #toolbar, body.ui-hidden #sidebtns, body.
   .mural-cork { padding: 18px 12px 30px; }
   .pol-cap { font-size: .9rem; }
 }
+
+/* ---------- Realidade aumentada ---------- */
+.ar-card { margin: 14px 0 6px; padding: 12px; border-radius: 14px; background: rgba(232,194,110,.08); border: 1px solid rgba(232,194,110,.22); }
+.ar-card p { margin: 8px 0 0; }
+#ar-overlay { position: fixed; inset: 0; z-index: 90; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: calc(14px + var(--safe-t)) 12px calc(16px + var(--safe-b)); color: #fff; font-family: var(--sans); }
+#ar-overlay.hidden { display: none !important; }
+#ar-overlay > * { pointer-events: auto; }
+.ar-top { align-self: center; max-width: 520px; }
+#ar-hint { margin: 0; padding: 10px 16px; border-radius: 16px; background: rgba(10,16,30,.62); backdrop-filter: blur(6px); text-align: center; font-size: 1rem; line-height: 1.35; box-shadow: 0 6px 20px rgba(0,0,0,.35); }
+.ar-bar { align-self: center; width: min(560px, 100%); display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border-radius: 22px; background: rgba(10,16,30,.66); backdrop-filter: blur(8px); box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+.ar-size { display: flex; align-items: center; gap: 10px; font-size: .92rem; }
+.ar-size input { flex: 1; accent-color: #e8c26e; height: 28px; }
+.ar-size b { min-width: 58px; text-align: right; color: #ffe3a1; }
+.ar-btns { display: flex; gap: 8px; }
+.ar-btns button { flex: 1; min-height: 48px; border-radius: 14px; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.1); color: #fff; font-size: 1.05rem; }
+.ar-btns #ar-exit { background: rgba(200,40,58,.75); border-color: transparent; }
+#ar-overlay:not(.placed) .ar-when-placed { display: none; }
+body.in-ar #toolbar, body.in-ar #sidebtns, body.in-ar #topbar, body.in-ar #toasts { visibility: hidden; }
+
+/* ---------- Modo TV ---------- */
+.tv-ways p { margin: .55rem 0; line-height: 1.4; font-size: .95rem; }
+body.tv-mode #topbar, body.tv-mode #toolbar, body.tv-mode #sidebtns, body.tv-mode #btn-show, body.tv-mode .drawer, body.tv-mode #item-card, body.tv-mode #place-hint { display: none !important; }
+body.tv-mode { cursor: none; }
+body.tv-mode #toasts { top: auto; bottom: 6vh; width: min(70vw, 900px); }
+body.tv-mode .toast { font-size: clamp(1rem, 2.1vw, 1.6rem); padding: .8em 1.4em; }
+#tv-overlay { position: fixed; inset: 0; z-index: 40; pointer-events: none; color: #fff; }
+#tv-overlay.hidden { display: none; }
+.tv-corner { position: absolute; text-shadow: 0 2px 12px rgba(0,0,0,.7); }
+.tv-tl { left: 4vw; top: 5vh; }
+#tv-title { margin: 0; font-family: var(--serif); font-weight: 400; font-style: italic; font-size: clamp(1.8rem, 4.6vw, 4.2rem); color: #ffe7b0; line-height: 1.05; }
+#tv-countdown { margin: .4em 0 0; font-size: clamp(.9rem, 1.8vw, 1.5rem); color: rgba(255,240,215,.85); letter-spacing: .02em; }
+.tv-tr { right: 4vw; top: 5vh; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; max-width: 40vw; }
+.tv-tr .avatar { width: clamp(30px, 3.2vw, 46px); height: clamp(30px, 3.2vw, 46px); border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: clamp(.8rem, 1.3vw, 1.1rem); border: 2px solid rgba(255,255,255,.7); box-shadow: 0 4px 14px rgba(0,0,0,.4); }
+.tv-people-txt { width: 100%; text-align: right; font-size: clamp(.8rem, 1.4vw, 1.15rem); color: rgba(255,240,215,.85); margin-top: 4px; }
+.tv-bl { left: 4vw; bottom: 5vh; font-size: clamp(.75rem, 1.2vw, 1rem); color: rgba(255,240,215,.6); }
+#tv-photo {
+  position: absolute; right: 5vw; bottom: 9vh; margin: 0; width: clamp(180px, 22vw, 360px); background: #fbf8f1; padding: 12px 12px 0;
+  box-shadow: 0 24px 60px rgba(0,0,0,.6); transform: translateY(30px) rotate(var(--r, 2deg)) scale(.92); opacity: 0;
+  transition: opacity .7s ease, transform .9s cubic-bezier(.2,.8,.3,1.2);
+}
+#tv-photo.show { opacity: 1; transform: translateY(0) rotate(var(--r, 2deg)) scale(1); }
+#tv-photo img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; }
+#tv-photo figcaption { display: flex; flex-direction: column; align-items: center; padding: 8px 4px 12px; color: #2b2b2b; text-shadow: none; }
+#tv-photo-cap { font: clamp(.95rem, 1.6vw, 1.4rem)/1.25 "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive; min-height: 1em; text-align: center; }
+#tv-photo-by { color: #8a8174; font-size: clamp(.7rem, 1vw, .9rem); }
+#tv-sound { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); pointer-events: auto; cursor: pointer; }
+#tv-sound.hidden { display: none; }
+#tv-exit { position: absolute; right: 16px; bottom: 16px; padding: 10px 16px; border-radius: 999px; pointer-events: auto; cursor: pointer; opacity: 0; transition: opacity .3s; border: 1px solid var(--line); }
+#tv-exit.show { opacity: 1; }
+body.tv-mode:has(#tv-exit.show) { cursor: default; }
