@@ -134,11 +134,15 @@ async function buildSlide(it, fresh) {
     const im = new Image();
     im.src = src;
     try { await im.decode(); } catch { await new Promise((r) => { im.onload = im.onerror = r; if (im.complete) r(); }); }
-    const tilt = (Math.random() * 4 - 2).toFixed(1);
+    const tilt = (Math.random() * 3 - 1.5).toFixed(1);
+    // foto o maior possível: até 71% da altura da tela e 74% da largura (o QR do canto fica livre)
+    const a = im.naturalWidth && im.naturalHeight ? im.naturalWidth / im.naturalHeight : it.aspect || 1.33;
+    const S = innerWidth / innerHeight;
+    const H = Math.max(30, Math.min(71, (74 * S - 2.4) / a)).toFixed(1);
     return {
-      ms: 9000,
-      html: `<figure class="polaroid" style="--r:${tilt}deg">${badge}<div class="ph"><img src="${src}" alt=""></div>
-        <figcaption><span class="cap">${esc(it.caption || '')}</span><small>${who ? `por ${who}` : ''}${when ? ` · ${when}` : ''}</small></figcaption></figure>`,
+      ms: 10000,
+      html: `<div class="photo-area"><figure class="polaroid" style="--r:${tilt}deg">${badge}<div class="ph"><img src="${src}" alt="" style="height:${H}vh;width:${(H * a).toFixed(1)}vh"></div>
+        <figcaption><span class="cap">${esc(it.caption || '')}</span><small>${who ? `por ${who}` : ''}${when ? ` · ${when}` : ''}</small></figcaption></figure></div>`,
     };
   }
   if (it.kind === 'gift') {

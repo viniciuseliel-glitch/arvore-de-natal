@@ -17,7 +17,7 @@
 - **Sem build**: HTML + CSS + ES modules. three.js 0.170 via import map (jsDelivr). PeerJS 1.5.4 carregado sob demanda.
 - **Tudo procedural**: geometrias e texturas geradas em código/canvas (sem modelos nem imagens baixadas).
 - **Músicas**: só composições de domínio público, arranjadas e sintetizadas com Web Audio (sem gravações).
-- **Servidor no minipc** (pedido do usuário): serviço `arvore-natal` em `/opt/arvore-natal` (Node 20 + node-datachannel), alcançado de qualquer lugar via PeerJS com ID fixo `arvore-natal-srv-q4m8xz` (mesmo esquema do `jogos-ao-vivo`, sem abrir porta no roteador). Dados em `/opt/arvore-natal/dados/<arvore>/estado.json` + `fotos/*.jpg`, backup diário (10 dias). Fotos comprimidas no navegador (≤ 720 px, ~170 KB) e enviadas em pedaços de 12 KB.
+- **Servidor no minipc** (pedido do usuário): serviço `arvore-natal` em `/opt/arvore-natal` (Node 20 + node-datachannel), alcançado de qualquer lugar via PeerJS com ID fixo `arvore-natal-srv-q4m8xz` (mesmo esquema do `jogos-ao-vivo`, sem abrir porta no roteador). Dados em `/opt/arvore-natal/dados/<arvore>/estado.json` + `fotos/*.jpg`, backup diário (10 dias). Fotos comprimidas no navegador (≤ 720 px, ~170 KB; as do telão mandadas pela festa.html ≤ 1280 px, ~300 KB) e enviadas em pedaços de 12 KB.
 - **Offline**: o navegador guarda o último estado (IndexedDB) e uma fila do que foi feito sem conexão; envia quando volta. `?local=1` usa modo local (localStorage/IndexedDB + BroadcastChannel) para desenvolvimento.
 - **Uma árvore por link**: `?arvore=<id>`; sem parâmetro usa `DEFAULT_TREE` de `js/config.js`.
 
@@ -41,8 +41,8 @@
 | `js/mural.js` | mural da família: quadro de cortiça 3D no cenário + tela do mural (fotos e recados), visualizador, apresentação, pôr fotos direto no mural (item `kind: 'mural'`, não vai para a árvore) |
 | `js/ar.js` | realidade aumentada (WebXR immersive-ar + hit-test, Android/Chrome): leva árvore, luzes e enfeites para uma âncora na sala, só árvore e enfeites (sem neve), modo leve: sem luzes pontuais, sombras e enchimento interno |
 | `js/tv.js` | ver na TV: Chromecast/Android TV (Presentation API no PC; Google Home "Transmitir minha tela" no celular), modo TV (`?tv=1`, identidade própria `arvore:eu-tv`) |
-| `tv.html` + `js/tv-page.js` + `css/tv.css` | **Telão da Festa** (para a TV, sem 3D, leve): apresentação de fotos, presentes, recados e cartões; novidades aparecem na hora com aviso; QR pequeno fixo no canto → `festa.html`; sem música; modo econômico automático; tela acesa. `?tv=1` no index redireciona para cá |
-| `festa.html` + `js/festa.js` + `css/festa.css` | página dos convidados (celular, sem 3D): manda foto (item `mural` com `photoId`) e recado de Natal (item `mural` só com `msg` + `card`: vermelho/verde/dourado/azul/neve); apagar o que mandou e, em "Tudo que está no telão", qualquer item mostrado (confirma; avisa se também sai da árvore 3D) |
+| `tv.html` + `js/tv-page.js` + `css/tv.css` | **Telão da Festa** (para a TV, sem 3D, leve): apresentação de fotos (grandes: até 71% da altura, tamanho calculado pelo formato da foto), presentes, recados e cartões; novidades aparecem na hora com aviso; QR pequeno fixo no canto → `festa.html`; sem música; modo econômico automático; tela acesa. `?tv=1` no index redireciona para cá |
+| `festa.html` + `js/festa.js` + `css/festa.css` | página dos convidados (celular, sem 3D): manda foto (item `mural` com `photoId`; dá para recortar antes com `js/cropper.js`: livre, 16:9 da TV, quadrada, em pé) e recado de Natal (item `mural` só com `msg` + `card`: vermelho/verde/dourado/azul/neve); apagar o que mandou e, em "Tudo que está no telão", qualquer item mostrado (confirma; avisa se também sai da árvore 3D) |
 | `js/idb.js`, `js/qr.js` | IndexedDB e QR code do link |
 | `servidor/` | servidor do minipc: `server.js`, `arvores.js` (lógica + validação), `rede.js` (ponte PeerJS), `teste.mjs`, `instalar-minipc.sh` |
 | `js/photos.js` | redimensionar/comprimir fotos |

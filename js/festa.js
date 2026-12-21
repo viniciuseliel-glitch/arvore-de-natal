@@ -5,6 +5,7 @@ import { PeerBackend } from './sync-peer.js';
 import { LocalBackend } from './sync-local.js';
 import { DEFAULT_TREE } from './config.js';
 import { compressPhoto } from './photos.js';
+import { openCropper, isFullCrop } from './cropper.js';
 
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
@@ -51,17 +52,34 @@ $('#name').addEventListener('change', () => { if ($('#name').value.trim()) needN
 const escHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 // ---------- foto ----------
+// fila das fotos escolhidas; cada uma pode ser recortada antes de mandar
 let queue = [];
-async function showNext() {
+let cur = null; // { file, url, crop }
+async function showPreview() {
+  const img = $('#preview-img');
+  if (isFullCrop(cur.crop)) { img.src = cur.url; $('#crop-btn').textContent = '✂️ Recortar'; return; }
+  // mostra só o pedaço recortado
+  const src = new Image();
+  src.src = cur.url;
+  await src.decode().catch(() => {});
+  const c = cur.crop, sw = src.naturalWidth * c.w, sh = src.naturalHeight * c.h;
+  const k = Math.min(1, 900 / Math.max(sw, sh));
+  const cv = document.createElement('canvas');
+  cv.width = Math.round(sw * k); cv.height = Math.round(sh * k);
+  cv.getContext('2d').drawImage(src, src.naturalWidth * c.x, src.naturalHeight * c.y, sw, sh, 0, 0, cv.width, cv.height);
+  img.src = cv.toDataURL('image/jpeg', 0.85);
+  $('#crop-btn').textContent = '✂️ Recortar de novo';
+}
+function showNext() {
+  if (cur) URL.revokeObjectURL(cur.url);
   const file = queue.shift();
-  if (!file) { $('#preview').classList.add('hidden'); return; }
+  cur = file ? { file, url: URL.createObjectURL(file), crop: null } : null;
+  if (!cur) { $('#preview').classList.add('hidden'); return; }
   $('#preview').classList.remove('hidden');
-  $('#preview-img').src = URL.createObjectURL(file);
-  $('#preview').dataset.ready = '';
+  showPreview();
   $('#caption').value = '';
   $('#send-photo').textContent = queue.length ? `✨ Mandar (faltam ${queue.length + 1})` : '✨ Mandar para o telão';
   $('#preview').scrollIntoView({ behavior: 'smooth', block: 'center' });
-  showNext.file = file;
 }
 for (const id of ['#cam', '#gal']) {
   $(id).addEventListener('change', (e) => {
@@ -70,24 +88,31 @@ for (const id of ['#cam', '#gal']) {
     showNext();
   });
 }
+$('#crop-btn').addEventListener('click', async () => {
+  if (!cur) return;
+  const c = await openCropper(cur.url, cur.crop);
+  if (!c || !cur) return;
+  cur.crop = isFullCrop(c) ? null : c;
+  showPreview();
+});
 $('#cancel-photo').addEventListener('click', () => { queue = []; showNext(); });
 $('#send-photo').addEventListener('click', async () => {
   if (!needName()) return;
-  const file = showNext.file;
-  if (!file) return;
+  if (!cur) return;
   const btn = $('#send-photo');
   btn.disabled = true; btn.textContent = 'Enviando…';
   try {
-    const ph = await compressPhoto(file);
+    // fotos do telão saem maiores que as da árvore (aparecem grandes na TV)
+    const ph = await compressPhoto(cur.file, { crop: cur.crop, maxSide: 1280, targetBytes: 300 * 1024 });
     const photoId = newId();
     const okP = store.addPhoto(photoId, ph.dataUrl);
     store.addItem({ kind: 'mural', photoId, caption: $('#caption').value.trim().slice(0, 40), aspect: ph.aspect, p: [0, 0, 0] });
     toast('📸 Foto enviada! Olhe na TV 🎄');
-    okP.then((ok) => { if (ok === false) toast('A internet está lenta — a foto vai chegar ao telão assim que conectar.', 5000); });
-    showNext.file = null;
+    Promise.resolve(okP).then((ok) => { if (ok === false) toast('A internet está lenta — a foto vai chegar ao telão assim que conectar.', 5000); });
     showNext();
   } catch {
     toast('Não consegui abrir essa foto. Tente outra.');
+    btn.textContent = '✨ Mandar para o telão';
   } finally {
     btn.disabled = false;
   }

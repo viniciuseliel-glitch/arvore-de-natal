@@ -71,3 +71,33 @@ textarea { resize: vertical; min-height: 90px; font-family: "Segoe Print", "Brad
 #all summary { cursor: pointer; font-family: var(--serif); color: #fff1d0; font-size: 1.1rem; list-style-position: inside; }
 #all .hint { font-size: .85rem; color: rgba(255,240,215,.7); margin: 10px 0; }
 #all-list { display: flex; flex-direction: column; gap: 8px; }
+
+/* recortar foto (js/cropper.js): tela cheia, feita para o dedo */
+body.cropping { overflow: hidden; }
+#crop { position: fixed; inset: 0; z-index: 20; background: #070d1a; display: flex; flex-direction: column; gap: 10px; padding: calc(12px + env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom)); }
+.crop-head { text-align: center; color: #ffe7b0; display: flex; flex-direction: column; gap: 2px; }
+.crop-head b { font-family: var(--serif); font-weight: 400; font-size: 1.3rem; }
+.crop-head small { color: rgba(255,240,215,.7); font-size: .85rem; }
+.crop-area { flex: 1; min-height: 0; display: grid; place-items: center; touch-action: none; user-select: none; -webkit-user-select: none; }
+.crop-wrap { position: relative; overflow: hidden; }
+.crop-wrap img { display: block; width: 100%; height: 100%; pointer-events: none; -webkit-user-drag: none; }
+.crop-box { position: absolute; left: 0; top: 0; border: 2px solid #fff; box-shadow: 0 0 0 9999px rgba(0,0,0,.62); cursor: move; touch-action: none; }
+.crop-grid { position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(90deg, transparent calc(33.33% - .5px), rgba(255,255,255,.45) calc(33.33% - .5px) calc(33.33% + .5px), transparent calc(33.33% + .5px) calc(66.66% - .5px), rgba(255,255,255,.45) calc(66.66% - .5px) calc(66.66% + .5px), transparent calc(66.66% + .5px)),
+              linear-gradient(180deg, transparent calc(33.33% - .5px), rgba(255,255,255,.45) calc(33.33% - .5px) calc(33.33% + .5px), transparent calc(33.33% + .5px) calc(66.66% - .5px), rgba(255,255,255,.45) calc(66.66% - .5px) calc(66.66% + .5px), transparent calc(66.66% + .5px)); }
+/* cantos grandes, fáceis de pegar com o dedo */
+.crop-box b { position: absolute; width: 34px; height: 34px; touch-action: none; }
+.crop-box b::after { content: ""; position: absolute; width: 18px; height: 18px; border: 0 solid var(--gold); }
+.crop-box b[data-h="nw"] { left: -3px; top: -3px; cursor: nwse-resize; }
+.crop-box b[data-h="ne"] { right: -3px; top: -3px; cursor: nesw-resize; }
+.crop-box b[data-h="sw"] { left: -3px; bottom: -3px; cursor: nesw-resize; }
+.crop-box b[data-h="se"] { right: -3px; bottom: -3px; cursor: nwse-resize; }
+.crop-box b[data-h="nw"]::after { left: 0; top: 0; border-left-width: 5px; border-top-width: 5px; }
+.crop-box b[data-h="ne"]::after { right: 0; top: 0; border-right-width: 5px; border-top-width: 5px; }
+.crop-box b[data-h="sw"]::after { left: 0; bottom: 0; border-left-width: 5px; border-bottom-width: 5px; }
+.crop-box b[data-h="se"]::after { right: 0; bottom: 0; border-right-width: 5px; border-bottom-width: 5px; }
+.crop-ratios { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+.crop-ratios button { font: inherit; font-size: .9rem; color: #ffe7b0; background: rgba(232,194,110,.1); border: 1px solid rgba(232,194,110,.35); border-radius: 999px; padding: 8px 12px; cursor: pointer; }
+.crop-ratios button.sel { background: var(--gold); color: #2b1c08; font-weight: 700; }
+.crop-actions { width: 100%; max-width: 520px; margin: 0 auto; }
+.crop-actions .btn { font-size: .95rem; padding: 0 8px; }
