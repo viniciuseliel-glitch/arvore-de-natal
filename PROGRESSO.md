@@ -34,3 +34,4 @@ Legenda: `[x]` feito · `[ ]` pendente · `[!]` travado (com motivo). O `arvore-
 - [ ] (qa) testar a realidade aumentada num Android de verdade (não dá para simular aqui)
 - [x] (interface) Telão da Festa (tv.html, sem 3D) + página dos convidados (festa.html) com QR na TV; servidor aceita recado só de texto no mural
 - [x] (interface) Recortar foto antes de mandar (festa.html) e fotos bem maiores no telão; QR do canto em pé
+- [x] (interface) Telão: fotos em pé/quadradas aparecem 2-3 lado a lado (também as novas que chegam juntas)

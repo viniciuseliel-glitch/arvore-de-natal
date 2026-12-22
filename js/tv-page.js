@@ -112,6 +112,48 @@ function playlist() {
   return [...store.items.values()].filter(showable).sort((a, b) => (b.at || 0) - (a.at || 0));
 }
 
+// ---------- fotos: uma grande, ou 2-3 lado a lado quando são em pé/quadradas ----------
+const NARROW = 1.05; // foto em pé ou quadrada (sozinha sobraria muito espaço dos lados)
+const MIN_GROUP_H = 52; // não junta se cada foto ficar menor que isso (% da altura da tela)
+async function loadPhoto(it, wait = 9000) {
+  const src = await Promise.race([store.getPhoto(it.photoId), new Promise((r) => setTimeout(() => r(null), wait))]);
+  if (!src) return null;
+  // decodifica a foto antes de trocar o slide (evita engasgo na troca)
+  const im = new Image();
+  im.src = src;
+  try { await im.decode(); } catch { await new Promise((r) => { im.onload = im.onerror = r; if (im.complete) r(); }); }
+  const a = im.naturalWidth && im.naturalHeight ? im.naturalWidth / im.naturalHeight : it.aspect || 1.33;
+  return { it, src, a };
+}
+// altura (vh) de cada foto: até 71% da altura e, juntas, até 74-78% da largura (o QR do canto fica livre)
+function photoH(group) {
+  const S = innerWidth / innerHeight, n = group.length;
+  const sumA = group.reduce((t, g) => t + g.a, 0);
+  return Math.max(30, Math.min(71, ((n === 1 ? 74 : 78) * S - 3 * (n - 1) - 2.4 * n) / sumA));
+}
+function photosHtml(group, fresh) {
+  const H = photoH(group);
+  return `<div class="photo-area${group.length > 1 ? ' multi' : ''}">${group.map(({ it, src, a }) => {
+    const who = esc(it.author || 'alguém'), when = esc(timeAgo(it.at));
+    const tilt = (Math.random() * 3 - 1.5).toFixed(1);
+    return `<figure class="polaroid" style="--r:${tilt}deg">${fresh ? '<div class="fresh">✨ Novo!</div>' : ''}<div class="ph"><img src="${src}" alt="" style="height:${H.toFixed(1)}vh;width:${(H * a).toFixed(1)}vh"></div>
+      <figcaption><span class="cap">${esc(it.caption || '')}</span><small>por ${who}${when ? ` · ${when}` : ''}</small></figcaption></figure>`;
+  }).join('')}</div>`;
+}
+// junta à primeira foto as próximas candidatas, enquanto forem em pé/quadradas e couberem grandes
+async function groupPhotos(first, nextCandidate, wait) {
+  const group = [first];
+  while (group.length < 3 && first.a <= NARROW) {
+    const c = nextCandidate(group);
+    if (!c || !isPhoto(c)) break;
+    const g = await loadPhoto(c, wait);
+    if (!g || g.a > NARROW || photoH([...group, g]) < MIN_GROUP_H) break;
+    group.push(g);
+    nextCandidate.take?.();
+  }
+  return group;
+}
+
 async function buildSlide(it, fresh) {
   const badge = fresh ? '<div class="fresh">✨ Novo!</div>' : '';
   if (it === 'join') {
@@ -128,22 +170,9 @@ async function buildSlide(it, fresh) {
   const who = esc(it.kind === 'gift' ? it.from || it.author : it.author || 'alguém');
   const when = esc(timeAgo(it.at));
   if (isPhoto(it)) {
-    const src = await Promise.race([store.getPhoto(it.photoId), new Promise((r) => setTimeout(() => r(null), 9000))]);
-    if (!src) return null;
-    // decodifica a foto antes de trocar o slide (evita engasgo na troca)
-    const im = new Image();
-    im.src = src;
-    try { await im.decode(); } catch { await new Promise((r) => { im.onload = im.onerror = r; if (im.complete) r(); }); }
-    const tilt = (Math.random() * 3 - 1.5).toFixed(1);
-    // foto o maior possível: até 71% da altura da tela e 74% da largura (o QR do canto fica livre)
-    const a = im.naturalWidth && im.naturalHeight ? im.naturalWidth / im.naturalHeight : it.aspect || 1.33;
-    const S = innerWidth / innerHeight;
-    const H = Math.max(30, Math.min(71, (74 * S - 2.4) / a)).toFixed(1);
-    return {
-      ms: 10000,
-      html: `<div class="photo-area"><figure class="polaroid" style="--r:${tilt}deg">${badge}<div class="ph"><img src="${src}" alt="" style="height:${H}vh;width:${(H * a).toFixed(1)}vh"></div>
-        <figcaption><span class="cap">${esc(it.caption || '')}</span><small>${who ? `por ${who}` : ''}${when ? ` · ${when}` : ''}</small></figcaption></figure></div>`,
-    };
+    const group = it.group || [await loadPhoto(it)];
+    if (!group[0]) return null;
+    return { ms: 10000 + 3500 * (group.length - 1), html: photosHtml(group, fresh) };
   }
   if (it.kind === 'gift') {
     const paper = PAPER_CSS[it.paper] || PAPER_CSS.listras;
@@ -175,7 +204,7 @@ async function buildSlide(it, fresh) {
 }
 
 let front = $('#slide-a'), back = $('#slide-b');
-let currentId = null, slideT = null, shown = 0, busy = false;
+let currentId = null, currentIds = [], slideT = null, shown = 0, busy = false;
 const freshQueue = [];
 
 function setProgress(ms) {
@@ -190,20 +219,39 @@ async function next() {
   busy = true;
   clearTimeout(slideT);
   try {
-    let it = null, fresh = false;
+    let it = null, fresh = false, list = null, idx = -1;
     while (freshQueue.length && !it) { const id = freshQueue.shift(); it = store.items.get(id) || null; fresh = !!it; }
     if (!it) {
-      const list = playlist();
+      list = playlist();
       shown++;
       if (!list.length || shown % 7 === 0) it = 'join';
       else {
-        const i = list.findIndex((x) => x.id === currentId);
-        it = list[(i + 1) % list.length];
+        idx = (list.findIndex((x) => x.id === currentId) + 1) % list.length;
+        it = list[idx];
+      }
+    }
+    let ids = it === 'join' ? [] : [it.id];
+    if (it !== 'join' && isPhoto(it)) {
+      const first = await loadPhoto(it);
+      if (first) {
+        let cand;
+        if (fresh) {
+          // fotos novas que chegaram juntas (ex.: várias da galeria) aparecem juntas
+          cand = () => store.items.get(freshQueue[0]);
+          cand.take = () => freshQueue.shift();
+        } else {
+          // as próximas da lista, em sequência, sem dar a volta até a primeira
+          cand = (g) => { const j = idx + g.length; return j < list.length ? list[j] : null; };
+        }
+        const group = await groupPhotos(first, cand, fresh ? 3000 : 6000);
+        it = { ...it, group };
+        ids = group.map((g) => g.it.id);
       }
     }
     let s = await buildSlide(it, fresh);
-    if (!s) { currentId = it.id; s = await buildSlide('join', false); it = 'join'; }
-    if (it !== 'join') currentId = it.id;
+    if (!s) { currentId = it.id; s = await buildSlide('join', false); it = 'join'; ids = []; }
+    if (it !== 'join') currentId = ids[ids.length - 1];
+    currentIds = ids;
     back.innerHTML = s.html;
     back.classList.add('show');
     front.classList.remove('show');
@@ -241,7 +289,7 @@ let started = false;
 store.addEventListener('reset', () => { renderTop(); if (!started) { started = true; next(); } });
 store.addEventListener('meta', renderTop);
 store.addEventListener('presence', renderTop);
-store.addEventListener('item-removed', ({ detail }) => { renderTop(); if (detail.item.id === currentId) { busy = false; next(); } });
+store.addEventListener('item-removed', ({ detail }) => { renderTop(); if (currentIds.includes(detail.item.id)) { busy = false; next(); } });
 store.addEventListener('item-added', ({ detail }) => {
   const it = detail.item;
   renderTop();

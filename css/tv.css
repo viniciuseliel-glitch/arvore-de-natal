@@ -50,6 +50,7 @@ body {
 
 /* foto (polaroide) grande: ocupa do fim do título (16vh) até quase o rodapé (3vh); tamanho vem do tv-page.js */
 .photo-area { position: absolute; left: 0; right: 0; top: -1vh; bottom: -8vh; display: grid; place-items: center; }
+.photo-area.multi { display: flex; justify-content: center; align-items: center; gap: 3vh; }
 .polaroid { position: relative; margin: 0; background: #fbf8f1; padding: 1.2vh 1.2vh 0; box-shadow: 0 16px 30px rgba(0,0,0,.6); rotate: var(--r); }
 .polaroid .ph { overflow: hidden; display: grid; place-items: center; background: #111; }
 .polaroid img { display: block; object-fit: cover; }
