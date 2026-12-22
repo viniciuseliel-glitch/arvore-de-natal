@@ -101,3 +101,19 @@ body.cropping { overflow: hidden; }
 .crop-ratios button.sel { background: var(--gold); color: #2b1c08; font-weight: 700; }
 .crop-actions { width: 100%; max-width: 520px; margin: 0 auto; }
 .crop-actions .btn { font-size: .95rem; padding: 0 8px; }
+
+/* linha de foto clicável (abre o editor) */
+.edit-row { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; font: inherit; color: inherit; text-align: left; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.1); border-radius: 12px; padding: 4px 8px 4px 4px; cursor: pointer; }
+.edit-row:active { transform: scale(.98); background: rgba(232,194,110,.12); }
+.edit-row .pen { flex: none; font-size: 1.05rem; opacity: .85; }
+.card .hint, #mine .hint { font-size: .85rem; color: rgba(255,240,215,.7); margin: -4px 0 10px; }
+/* janela de editar foto */
+.sheet { position: fixed; inset: 0; z-index: 15; background: rgba(4,8,18,.78); display: flex; align-items: flex-end; justify-content: center; }
+.sheet-box { width: 100%; max-width: 520px; max-height: 100%; overflow: auto; background: #0e1a30; border: 1px solid rgba(232,194,110,.35); border-radius: 22px 22px 0 0; padding: 16px 16px calc(18px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; animation: up2 .25s ease both; }
+@keyframes up2 { from { transform: translateY(40px); opacity: 0; } }
+.sheet-box h2 { margin: 0; font-family: var(--serif); font-weight: 400; color: #fff1d0; font-size: 1.3rem; }
+.sheet-box .hint { margin: -4px 0 0; font-size: .85rem; color: rgba(255,240,215,.7); }
+.sheet-box .hint:empty { display: none; }
+#edit-img { width: 100%; max-height: 46vh; object-fit: contain; border-radius: 10px; background: #000; border: 6px solid #fbf8f1; border-bottom-width: 18px; }
+.sheet-box .btn-wide { margin-top: 0; }
+.lbl { font-size: .85rem; color: rgba(255,240,215,.75); margin-bottom: -4px; }

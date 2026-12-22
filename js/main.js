@@ -115,7 +115,15 @@ store.addEventListener('item-removed', (e) => {
   if (cardItem?.id === e.detail.item.id) hideCard();
   refreshCounts(); refreshGallerySoon();
 });
-store.addEventListener('item-updated', () => refreshGallerySoon());
+store.addEventListener('item-updated', (e) => {
+  const { item, patch } = e.detail;
+  // foto editada pela página da festa (recorte/legenda): refaz o porta-retrato na árvore
+  if (item.kind === 'photo' && ('photoId' in patch || 'aspect' in patch || 'caption' in patch)) {
+    decor.remove(item.id, { animate: false });
+    decor.add(item, { animate: false });
+  }
+  refreshGallerySoon();
+});
 store.addEventListener('meta', (e) => {
   const m = e.detail;
   $('#tree-title').textContent = m.title;

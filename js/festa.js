@@ -55,19 +55,22 @@ const escHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;
 // fila das fotos escolhidas; cada uma pode ser recortada antes de mandar
 let queue = [];
 let cur = null; // { file, url, crop }
-async function showPreview() {
-  const img = $('#preview-img');
-  if (isFullCrop(cur.crop)) { img.src = cur.url; $('#crop-btn').textContent = '✂️ Recortar'; return; }
-  // mostra só o pedaço recortado
+// prévia só do pedaço recortado
+async function cropPreview(url, c) {
   const src = new Image();
-  src.src = cur.url;
+  src.src = url;
   await src.decode().catch(() => {});
-  const c = cur.crop, sw = src.naturalWidth * c.w, sh = src.naturalHeight * c.h;
+  const sw = src.naturalWidth * c.w, sh = src.naturalHeight * c.h;
   const k = Math.min(1, 900 / Math.max(sw, sh));
   const cv = document.createElement('canvas');
   cv.width = Math.round(sw * k); cv.height = Math.round(sh * k);
   cv.getContext('2d').drawImage(src, src.naturalWidth * c.x, src.naturalHeight * c.y, sw, sh, 0, 0, cv.width, cv.height);
-  img.src = cv.toDataURL('image/jpeg', 0.85);
+  return cv.toDataURL('image/jpeg', 0.85);
+}
+async function showPreview() {
+  const img = $('#preview-img');
+  if (isFullCrop(cur.crop)) { img.src = cur.url; $('#crop-btn').textContent = '✂️ Recortar'; return; }
+  img.src = await cropPreview(cur.url, cur.crop);
   $('#crop-btn').textContent = '✂️ Recortar de novo';
 }
 function showNext() {
@@ -149,7 +152,10 @@ function rowHtml(it, showAuthor) {
   const text = it.photoId ? escHtml(it.caption || 'Foto') : it.kind === 'gift' ? `Presente para ${escHtml(it.to || '…')}` : escHtml(short(it.msg || ''));
   const tag = it.kind === 'mural' ? '' : ' · na árvore 3D';
   const who = showAuthor ? `<small>${escHtml((it.kind === 'gift' ? it.from || it.author : it.author) || 'alguém')}${tag}</small>` : '';
-  return `<div class="mine-item">${thumb}<span class="mi-txt">${text}${who}</span><button type="button" class="del" data-del="${escHtml(it.id)}" aria-label="Apagar">🗑️</button></div>`;
+  const del = `<button type="button" class="del" data-del="${escHtml(it.id)}" aria-label="Apagar">🗑️</button>`;
+  // foto: a linha inteira abre o editor (recortar e legenda)
+  if (it.photoId) return `<div class="mine-item"><button type="button" class="edit-row" data-edit="${escHtml(it.id)}" aria-label="Editar foto">${thumb}<span class="mi-txt">${text}${who}</span><span class="pen" aria-hidden="true">✏️</span></button>${del}</div>`;
+  return `<div class="mine-item">${thumb}<span class="mi-txt">${text}${who}</span>${del}</div>`;
 }
 let renderT = null;
 function renderLists() {
@@ -173,7 +179,71 @@ async function askDelete(it) {
   store.removeItem(it.id, { undoable: false });
   toast('🗑️ Apagado do telão');
 }
+// ---------- editar foto já mandada ----------
+let editing = null; // { id, src, crop }
+async function openEdit(it) {
+  const src = await store.getPhoto(it.photoId);
+  if (!src) { toast('A foto ainda não chegou — tente de novo daqui a pouco.'); return; }
+  editing = { id: it.id, src, crop: null };
+  $('#edit-img').src = src;
+  $('#edit-cap').value = it.caption || '';
+  $('#edit-crop').textContent = '✂️ Recortar';
+  $('#edit-who').textContent = it.authorId === me.id ? '' : `Mandada por ${it.author || 'outra pessoa'}.`;
+  $('#edit').classList.remove('hidden');
+  document.body.classList.add('cropping');
+}
+function closeEdit() {
+  editing = null;
+  $('#edit').classList.add('hidden');
+  document.body.classList.remove('cropping');
+}
+$('#edit-cancel').addEventListener('click', closeEdit);
+$('#edit').addEventListener('click', (e) => { if (e.target.id === 'edit') closeEdit(); });
+$('#edit-crop').addEventListener('click', async () => {
+  if (!editing) return;
+  const ed = editing;
+  const c = await openCropper(ed.src, ed.crop);
+  document.body.classList.add('cropping'); // o recorte tira a trava ao fechar; o editor continua aberto
+  if (!c || editing !== ed) return;
+  ed.crop = isFullCrop(c) ? null : c;
+  if (!ed.crop) { $('#edit-img').src = ed.src; $('#edit-crop').textContent = '✂️ Recortar'; return; }
+  $('#edit-img').src = await cropPreview(ed.src, ed.crop);
+  $('#edit-crop').textContent = '✂️ Recortar de novo';
+});
+$('#edit-save').addEventListener('click', async () => {
+  if (!editing) return;
+  const it = store.items.get(editing.id);
+  if (!it) { closeEdit(); toast('Essa foto foi apagada.'); return; }
+  const patch = {};
+  const cap = $('#edit-cap').value.trim().slice(0, 40);
+  if (cap !== (it.caption || '')) patch.caption = cap;
+  const btn = $('#edit-save');
+  btn.disabled = true;
+  try {
+    if (editing.crop) {
+      // recorta a foto guardada e manda como foto nova (a antiga fica sem uso)
+      const blob = await (await fetch(editing.src)).blob();
+      const ph = await compressPhoto(blob, { crop: editing.crop, maxSide: 1280, targetBytes: 300 * 1024 });
+      const photoId = newId();
+      const okP = store.addPhoto(photoId, ph.dataUrl);
+      Promise.resolve(okP).then((ok) => { if (ok === false) toast('A internet está lenta — a foto nova chega ao telão assim que conectar.', 5000); });
+      Object.assign(patch, { photoId, aspect: ph.aspect });
+    }
+    if (Object.keys(patch).length) {
+      store.updateItem(it.id, patch);
+      toast('✅ Foto atualizada no telão');
+    }
+    closeEdit();
+  } catch {
+    toast('Não consegui editar essa foto. Tente de novo.');
+  } finally {
+    btn.disabled = false;
+  }
+});
+
 document.addEventListener('click', (e) => {
+  const ed = e.target.closest('[data-edit]');
+  if (ed) { const it = store.items.get(ed.dataset.edit); if (it) openEdit(it); return; }
   const b = e.target.closest('[data-del]');
   if (!b) return;
   const it = store.items.get(b.dataset.del);

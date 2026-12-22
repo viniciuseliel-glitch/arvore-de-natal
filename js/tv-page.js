@@ -207,6 +207,7 @@ async function buildSlide(it, fresh) {
 let front = $('#slide-a'), back = $('#slide-b');
 let currentId = null, currentIds = [], slideT = null, shown = 0, busy = false;
 const freshQueue = [];
+const edited = new Set(); // fotos editadas no celular: aparecem de novo na hora, sem o selo "Novo!"
 
 function setProgress(ms) {
   const bar = $('#progress i');
@@ -221,7 +222,7 @@ async function next() {
   clearTimeout(slideT);
   try {
     let it = null, fresh = false, list = null, idx = -1;
-    while (freshQueue.length && !it) { const id = freshQueue.shift(); it = store.items.get(id) || null; fresh = !!it; }
+    while (freshQueue.length && !it) { const id = freshQueue.shift(); it = store.items.get(id) || null; fresh = !!it && !edited.delete(id); }
     if (!it) {
       list = playlist();
       shown++;
@@ -323,6 +324,15 @@ store.addEventListener('item-added', ({ detail }) => {
     clearTimeout(slideT);
     slideT = setTimeout(() => { busy = false; next(); }, 2000);
   }
+});
+store.addEventListener('item-updated', ({ detail }) => {
+  const { item, patch } = detail;
+  if (!started || !isPhoto(item) || !('photoId' in patch || 'caption' in patch)) return;
+  renderTop();
+  if (!freshQueue.includes(item.id)) { edited.add(item.id); freshQueue.unshift(item.id); }
+  store.getPhoto(item.photoId);
+  clearTimeout(slideT);
+  slideT = setTimeout(() => { busy = false; next(); }, 2000);
 });
 let offT = null;
 store.addEventListener('status', ({ detail }) => {
