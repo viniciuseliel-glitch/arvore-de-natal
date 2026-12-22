@@ -146,6 +146,7 @@ async function groupPhotos(first, nextCandidate, wait) {
   while (group.length < 3 && first.a <= NARROW) {
     const c = nextCandidate(group);
     if (!c || !isPhoto(c)) break;
+    if (c.aspect && c.aspect > NARROW) break; // deitada: nem precisa baixar
     const g = await loadPhoto(c, wait);
     if (!g || g.a > NARROW || photoH([...group, g]) < MIN_GROUP_H) break;
     group.push(g);
@@ -243,7 +244,7 @@ async function next() {
           // as próximas da lista, em sequência, sem dar a volta até a primeira
           cand = (g) => { const j = idx + g.length; return j < list.length ? list[j] : null; };
         }
-        const group = await groupPhotos(first, cand, fresh ? 3000 : 6000);
+        const group = await groupPhotos(first, cand, fresh ? 4000 : 12000);
         it = { ...it, group };
         ids = group.map((g) => g.it.id);
       }
@@ -258,6 +259,7 @@ async function next() {
     [front, back] = [back, front];
     setTimeout(() => { if (!back.classList.contains('show')) back.innerHTML = ''; }, 1400);
     setProgress(s.ms);
+    warmPhotos();
     slideT = setTimeout(() => { busy = false; next(); }, s.ms);
     $('#boot')?.remove();
   } catch (e) {
@@ -265,6 +267,25 @@ async function next() {
     slideT = setTimeout(() => { busy = false; next(); }, 3000);
   }
   busy = false;
+}
+
+// ---------- baixa as fotos com antecedência (vêm do minipc devagar, em pedaços) ----------
+// uma de cada vez, começando pelas próximas a aparecer; assim dá para juntar as fotos em pé
+let warming = false;
+const warmFailed = new Set();
+async function warmPhotos() {
+  if (warming) return;
+  warming = true;
+  try {
+    for (;;) {
+      const all = playlist();
+      const i = Math.max(0, all.findIndex((x) => x.id === currentId));
+      const it = [...all.slice(i + 1), ...all.slice(0, i + 1)].find((x) => isPhoto(x) && !store.photoCache.has(x.photoId) && !warmFailed.has(x.photoId));
+      if (!it) break;
+      const ok = await Promise.race([store.getPhoto(it.photoId), new Promise((r) => setTimeout(() => r(null), 30000))]);
+      if (!ok) warmFailed.add(it.photoId);
+    }
+  } finally { warming = false; }
 }
 
 // ---------- novidades ao vivo ----------
@@ -338,6 +359,16 @@ else if (params.get('eco') !== '0') {
 async function keepAwake() { try { await navigator.wakeLock?.request('screen'); } catch {} }
 keepAwake();
 document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && keepAwake());
+
+// TV fica ligada horas: a cada 10 min confere se saiu versão nova do telão (meta "versao" do tv.html) e recarrega
+const myVersion = document.querySelector('meta[name="versao"]')?.content;
+setInterval(async () => {
+  try {
+    const html = await (await fetch(`tv.html?v=${Date.now()}`, { cache: 'no-store' })).text();
+    const v = html.match(/name="versao" content="([^"]+)"/)?.[1];
+    if (v && myVersion && v !== myVersion) location.reload();
+  } catch {}
+}, 600000);
 
 // TV fica ligada dias: recarrega de madrugada para pegar versão nova do site
 setInterval(() => { const d = new Date(); if (d.getHours() === 4 && d.getMinutes() < 2 && performance.now() > 3600000) location.reload(); }, 60000);

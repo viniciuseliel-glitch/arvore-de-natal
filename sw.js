@@ -1,7 +1,7 @@
 // Service worker: deixa a árvore abrir rápido e funcionar mesmo com internet ruim.
 // Arquivos do site: rede primeiro (sempre a versão nova), cache como reserva.
 // Bibliotecas da CDN (versões fixas): cache primeiro.
-const CACHE = 'arvore-v11';
+const CACHE = 'arvore-v12';
 const SHELL = ['./', 'index.html', 'css/style.css', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png'];
 
 self.addEventListener('install', (e) => {
@@ -23,7 +23,8 @@ self.addEventListener('fetch', (e) => {
     })));
     return;
   }
-  e.respondWith(fetch(req).then((res) => {
+  // no-cache: confere com o GitHub (resposta 304 é levinha) em vez de usar cópia de até 10 min do navegador
+  e.respondWith(fetch(req, { cache: 'no-cache' }).then((res) => {
     if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
     return res;
   }).catch(() => caches.match(req).then((hit) => hit || caches.match('index.html'))));

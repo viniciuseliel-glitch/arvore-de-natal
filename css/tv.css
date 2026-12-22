@@ -127,6 +127,9 @@ body {
 
 #status { position: fixed; left: 4vw; bottom: 2.6vh; z-index: 6; background: rgba(160,40,40,.85); padding: .4em 1em; border-radius: 999px; font-size: clamp(.8rem, 1.2vw, 1.1rem); }
 
+/* número da versão, bem discreto, para conferir se a TV pegou a versão nova */
+#ver { position: fixed; left: .8vw; bottom: .3vh; z-index: 5; font-size: 1.3vh; color: rgba(255,240,215,.35); pointer-events: none; }
+
 #boot { position: fixed; inset: 0; z-index: 10; display: grid; place-content: center; text-align: center; background: #0b1428; color: #ffe7b0; font-family: var(--serif); font-size: clamp(1rem, 2vw, 1.8rem); }
 .boot-tree { font-size: 12vh; animation: bob 2s ease-in-out infinite; }
 

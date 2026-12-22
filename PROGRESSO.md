@@ -35,3 +35,4 @@ Legenda: `[x]` feito · `[ ]` pendente · `[!]` travado (com motivo). O `arvore-
 - [x] (interface) Telão da Festa (tv.html, sem 3D) + página dos convidados (festa.html) com QR na TV; servidor aceita recado só de texto no mural
 - [x] (interface) Recortar foto antes de mandar (festa.html) e fotos bem maiores no telão; QR do canto em pé
 - [x] (interface) Telão: fotos em pé/quadradas aparecem 2-3 lado a lado (também as novas que chegam juntas)
+- [x] (interface) Telão baixa as próximas fotos antes, mostra a versão no canto e recarrega sozinho quando sai versão nova

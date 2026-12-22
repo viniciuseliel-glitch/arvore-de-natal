@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Nossa Árvore de Natal — TV</title>
   <meta name="theme-color" content="#0a1322">
+  <!-- versao: suba junto com o ?v do script; a TV ligada confere a cada 10 min e recarrega sozinha -->
+  <meta name="versao" content="12">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/tv.css">
 </head>
@@ -39,9 +41,10 @@
 
   <div id="news" aria-live="polite"></div>
   <div id="status" class="hidden"></div>
+  <div id="ver" aria-hidden="true">versão 12</div>
 
   <div id="boot"><div class="boot-tree">🎄</div><p>Carregando as fotos da família…</p></div>
 
-  <script type="module" src="js/tv-page.js"></script>
+  <script type="module" src="js/tv-page.js?v=12"></script>
 </body>
 </html>
