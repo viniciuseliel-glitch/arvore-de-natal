@@ -136,4 +136,6 @@ body {
 /* modo econômico (ligado sozinho quando a TV está lenta): neve e pisca-pisca parados */
 body.eco #garland .row { animation: none; }
 body.eco #snow { display: none; }
+/* a barrinha redesenha a tela o tempo todo: sem ela o Chromecast foi de 16 para 30 quadros/s */
+body.eco #progress { display: none; }
 body.eco .slide { transition-duration: .4s; }

@@ -37,3 +37,4 @@ Legenda: `[x]` feito · `[ ]` pendente · `[!]` travado (com motivo). O `arvore-
 - [x] (interface) Telão: fotos em pé/quadradas aparecem 2-3 lado a lado (também as novas que chegam juntas)
 - [x] (interface) Telão baixa as próximas fotos antes, mostra a versão no canto e recarrega sozinho quando sai versão nova
 - [x] (interface) Editar foto já mandada pelo celular: recortar de novo e mudar a legenda (telão e árvore 3D atualizam)
+- [x] (interface) Telão no Chromecast clássico (testado no aparelho, Chrome 90): modo econômico direto e sem barrinha de tempo (16 → 30 quadros/s); aberto pelo receptor DashCast a partir do PC

@@ -347,7 +347,8 @@ setTimeout(() => { if (!started) { started = true; renderTop(); next(); } }, 800
 store.start().catch(() => {});
 
 // modo econômico automático: mede os quadros por segundo; se a TV estiver sofrendo, para a neve e o pisca-pisca
-if (params.get('eco') === '1') document.body.classList.add('eco');
+// Chromecast (CrKey) já entra no modo econômico
+if (params.get('eco') === '1' || (/CrKey/.test(navigator.userAgent) && params.get('eco') !== '0')) document.body.classList.add('eco');
 else if (params.get('eco') !== '0') {
   let frames = 0, t0 = 0, checks = 0;
   const meter = (t) => {
