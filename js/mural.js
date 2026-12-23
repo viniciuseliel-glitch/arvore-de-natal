@@ -252,6 +252,7 @@ export function initMuralUI({ store, board, $, $$, esc, toast, modal, compressPh
     $('#mural-grid').classList.toggle('hidden', tab !== 'fotos');
     $('#mural-notes').classList.toggle('hidden', tab !== 'recados');
     $('#mural-show').classList.toggle('hidden', tab !== 'fotos' || list.length < 2);
+    $('#mural-video').classList.toggle('hidden', tab !== 'fotos' || !list.length);
     const empty = $('#mural-empty');
     if (tab === 'fotos') {
       empty.innerHTML = 'Ainda não tem fotos no mural.<br>Toque em <b>➕ Pôr fotos</b> e escolha fotos do celular ou do computador!';

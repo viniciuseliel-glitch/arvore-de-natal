@@ -17,6 +17,7 @@ import { Sfx } from './sfx.js';
 import { gerarQrSvg } from './qr.js';
 import { idbGet } from './idb.js';
 import { MuralBoard, initMuralUI } from './mural.js';
+import { initVideoUI } from './video.js';
 import { ArMode, arSupport, AR_WHY } from './ar.js';
 import { initTv } from './tv.js';
 import { $, $$, esc, toast, toggleDrawer, closeDrawers, modal, isModalOpen, wirePickers, lightbox, ornamentThumb, initials, timeAgo } from './ui.js';
@@ -485,6 +486,9 @@ function goTo(id) {
   setTimeout(() => showCard(it), 700);
 }
 muralUI = initMuralUI({ store, board, $, $$, esc, toast, modal, compressPhoto, newId, timeAgo, goTo, sfx, me });
+// vídeo com todas as fotos e música de Natal
+const videoUI = initVideoUI({ store, music, stage, toast, $, esc });
+$('#mural-video').addEventListener('click', () => videoUI.open());
 $('#tool-mural').addEventListener('click', () => { closeDrawers(); hideCard(); placement.cancel(); hidePlaceHint(); muralUI.open(); });
 // tocar no mural de madeira do cenário abre o mural
 placement.sceneTap = (ray) => { if (!board.hit(ray)) return false; muralUI.open(); return true; };

@@ -300,6 +300,77 @@ function compile(song, pass) {
   return { ev, total };
 }
 
+// ---------- trilha para o vídeo ----------
+// Gera a música sem tocar e entrega em pedaços: onChunk(L, R, amostraInicial).
+// Cada nota diferente é sintetizada uma vez só e reaproveitada (bem mais rápido que tocar tudo);
+// o reverb entra depois, pedaço a pedaço. song = id de uma faixa ou 'mix' (todas).
+export async function renderSoundtrack({ song = 'mix', seconds, sampleRate = 44100 }, onChunk) {
+  const order = song === 'mix' ? ['jingle', 'noite', 'deck', 'wish', 'adeste', 'sinos'] : [song];
+  const evs = [];
+  for (let t = 0.4, i = 0; t < seconds; i++) {
+    const s = SONGS.find((x) => x.id === order[i % order.length]) || SONGS[0];
+    for (let p = 0; p < (s.passes || 1) && t < seconds; p++) {
+      const { ev, total } = compile(s, p);
+      for (const e of ev) if (t + e.t < seconds) evs.push({ ...e, t: t + e.t });
+      t += total;
+    }
+    t += 1.2;
+  }
+  evs.sort((a, b) => a.t - b.t);
+  // 1) banco de notas (volume 1, mono)
+  const bank = new Map();
+  for (const e of evs) { e.key = `${e.inst}|${e.m}|${e.d.toFixed(2)}`; if (!bank.has(e.key)) bank.set(e.key, e); }
+  const todo = [...bank.entries()];
+  let rev = null, noise = null;
+  const note = async ([key, e]) => {
+    const off = new OfflineAudioContext(1, Math.ceil((e.d + 3.4) * sampleRate), sampleRate);
+    // os instrumentos usam o contexto global: troca só enquanto agenda (tudo síncrono) e devolve
+    const live = ctx, liveNoise = bus.noise;
+    try {
+      ctx = off;
+      rev = rev || impulse(3.2, 2.6); noise = noise || noiseBuffer(2);
+      bus.noise = noise;
+      INST[e.inst]?.(0, e.m, e.d, 1, off.destination);
+    } finally { ctx = live; bus.noise = liveNoise; }
+    const d = (await off.startRendering()).getChannelData(0);
+    let n = d.length; while (n > 1 && Math.abs(d[n - 1]) < 1e-4) n--;   // corta o silêncio do fim
+    bank.set(key, d.slice(0, n));
+  };
+  await Promise.all(Array.from({ length: 4 }, async () => { while (todo.length) await note(todo.pop()); }));
+
+  // 2) mistura e reverb
+  const CH = 15, TAIL = 4, len = CH * sampleRate, all = Math.ceil(seconds * sampleRate);
+  let tail = [new Float32Array(0), new Float32Array(0)];
+  const piece = async (c) => {
+    const from = c * len, n = Math.min(len, all - from), mix = new Float32Array(n);
+    for (const e of evs) {
+      const at = Math.round(e.t * sampleRate) - from, b = bank.get(e.key);
+      if (at >= n) break;
+      for (let i = Math.max(0, at), j = i - at, end = Math.min(n, at + b.length); i < end; i++, j++) mix[i] += b[j] * e.v;
+    }
+    const off = new OfflineAudioContext(2, n + TAIL * sampleRate, sampleRate);
+    const buf = off.createBuffer(1, n, sampleRate), src = off.createBufferSource(), conv = off.createConvolver();
+    buf.getChannelData(0).set(mix); src.buffer = buf; conv.buffer = rev;
+    src.connect(conv).connect(off.destination); src.start();
+    return { from, n, mix, wet: await off.startRendering() };
+  };
+  const count = Math.ceil(all / len), ahead = [];
+  for (let c = 0; c < count; c++) {
+    while (ahead.length < 3 && c + ahead.length < count) ahead.push(piece(c + ahead.length));   // 3 pedaços em paralelo
+    const { from, n, mix, wet } = await ahead.shift(), out = [];
+    for (let ch = 0; ch < 2; ch++) {
+      const w = wet.getChannelData(ch), prev = tail[ch], o = new Float32Array(n);
+      for (let i = 0; i < n; i++) {
+        const fade = Math.min(1, (seconds - (from + i) / sampleRate) / 4);
+        o[i] = Math.tanh((mix[i] * 0.85 + (w[i] + (prev[i] || 0)) * 0.32) * 1.1) * 0.94 * Math.max(0, fade);
+      }
+      tail[ch] = w.slice(n);
+      out.push(o);
+    }
+    await onChunk(out[0], out[1], from);
+  }
+}
+
 // ---------- tocador ----------
 export class MusicPlayer extends EventTarget {
   constructor() {

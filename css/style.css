@@ -403,7 +403,9 @@ body.ui-hidden #topbar, body.ui-hidden #toolbar, body.ui-hidden #sidebtns, body.
   .viewer-pol { max-width: 100%; padding: 8px 8px 0; }
   .mural-board { border-width: 9px; }
   .mural-head { padding: 8px 10px; }
-  .mural-actions { width: 100%; }
+  .mural-head { position: relative; }
+  .mural-actions { width: 100%; flex-wrap: wrap; }
+  #mural-close { position: absolute; top: 8px; right: 10px; }
   .mural-actions .btn { flex: 1; font-size: .95rem; padding: .5em .7em; }
   .mural-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 16px; }
   .mural-cork { padding: 18px 12px 30px; }
@@ -468,3 +470,24 @@ body.tv-mode:has(#tv-exit.show) { cursor: default; }
 .tv-badge { display: inline-block; margin: 0 0 .5rem; padding: .25em .8em; border-radius: 999px; background: rgba(61,220,132,.14); border: 1px solid rgba(61,220,132,.35); color: #b8f5d2; font-size: .85rem; font-weight: 600; }
 /* TV: sem desfoque por trás dos avisos (caro para o processador da TV) */
 body.tv-mode .toast, body.tv-mode .glass { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background: rgba(12,18,32,.82); }
+
+/* ---------- Vídeo de Natal ---------- */
+#video { z-index: 70; background: rgba(3, 6, 14, .78); padding: calc(10px + var(--safe-t)) 10px calc(10px + var(--safe-b)); touch-action: pan-y; }
+.vid-box { width: min(560px, 100%); max-height: 100%; overflow-y: auto; border-radius: 22px; padding: 16px 18px 18px; background: var(--glass-strong); }
+.vid-box header { display: flex; align-items: center; gap: 10px; }
+.vid-box h2 { flex: 1; margin: 0; font-family: var(--serif); font-style: italic; font-weight: 400; font-size: 1.45rem; color: #ffdf9a; }
+.vid-box h3 { margin: 14px 0 6px; font-size: .95rem; }
+.vid-box header .round { width: 42px; height: 42px; background: rgba(255,255,255,.07); }
+.vid-box p { margin: 10px 0; }
+.vid-box .btn[disabled] { opacity: .5; }
+.vid-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.vid-chips button { border: 1px solid var(--line); background: rgba(255,255,255,.06); border-radius: 14px; padding: 9px 13px; min-height: 44px; font-size: .95rem; }
+.vid-chips small { display: block; color: var(--muted); font-size: .76rem; }
+.vid-chips button[aria-checked="true"] { background: linear-gradient(180deg, #f3d488, #c9973c); color: #2a1a05; border-color: transparent; font-weight: 600; }
+.vid-chips button[aria-checked="true"] small { color: rgba(42,26,5,.75); }
+.vid-prev { display: grid; place-items: center; margin: 12px 0; background: #000; border-radius: 12px; overflow: hidden; min-height: 120px; }
+.vid-prev canvas, .vid-prev video { display: block; max-width: 100%; max-height: 56vh; }
+.vid-bar { height: 10px; border-radius: 99px; background: rgba(255,255,255,.1); overflow: hidden; }
+.vid-bar i { display: block; height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, var(--red), var(--gold), var(--green)); }
+.vid-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.vid-row .btn { flex: 1 1 auto; }
