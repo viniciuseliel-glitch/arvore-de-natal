@@ -472,6 +472,13 @@ body.tv-mode:has(#tv-exit.show) { cursor: default; }
 body.tv-mode .toast, body.tv-mode .glass { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background: rgba(12,18,32,.82); }
 
 /* ---------- Vídeo de Natal ---------- */
+.vid-card { margin: 12px 0; padding: 12px 14px 14px; border: 1px solid var(--line); border-radius: 16px; background: rgba(255,255,255,.04); }
+.vid-card h3 { margin-top: 0; }
+.vid-card .btn-wide { margin-top: 10px; }
+.vid-err { color: #ffb3ad; }
+.btn-pulse { animation: vidPulse 1.4s ease-in-out infinite; }
+@keyframes vidPulse { 50% { box-shadow: 0 0 0 6px rgba(232,194,110,.35); } }
+@media (prefers-reduced-motion: reduce) { .btn-pulse { animation: none; } }
 #video { z-index: 70; background: rgba(3, 6, 14, .78); padding: calc(10px + var(--safe-t)) 10px calc(10px + var(--safe-b)); touch-action: pan-y; }
 .vid-box { width: min(560px, 100%); max-height: 100%; overflow-y: auto; border-radius: 22px; padding: 16px 18px 18px; background: var(--glass-strong); }
 .vid-box header { display: flex; align-items: center; gap: 10px; }

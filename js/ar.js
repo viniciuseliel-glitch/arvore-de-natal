@@ -122,6 +122,7 @@ export class ArMode {
     // modo leve: sem as luzes pontuais (o que mais pesa no celular), sem o enchimento interno,
     // sem neve nos galhos; presentes direto no chão
     env.groundGlow.visible = false;
+    this.decor.arLite(true);
     for (const l of this.lights.points) l.visible = false;
     this.tree.needles.count = this.tree.coreCount || this.tree.needles.count;
     this.tree.setFrost(0);
@@ -160,6 +161,7 @@ export class ArMode {
     this.tree.needles.count = s.needles;
     this.lights.points.forEach((l, i) => (l.visible = s.points[i] ?? true));
     env.groundGlow.visible = true;
+    this.decor.arLite(false);
     for (const [o, y] of s.gifts) if (o.parent) o.position.y = y;
     stage.camera.position.copy(s.cam.pos);
     stage.camera.quaternion.copy(s.cam.quat);

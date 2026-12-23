@@ -68,6 +68,44 @@ t('faxina apaga só fotos sem uso e antigas', () => {
   assert.equal(arv.limparFotos(a, -1), 1);     // sem uso: sai; a usada fica
   assert.ok(arv.lerFoto(a, 'foto000001'));
 });
+// ---- vídeo (precisa do video-cena.js ao lado: o instalador copia de ../js) ----
+if (fs.existsSync(new URL('./video-cena.js', import.meta.url))) {
+  const { Videos, limparInscricao } = await import('./videos.js');
+  const keys = { p256dh: 'abc', auth: 'def' };
+  t('notificação: só aceita endereço dos navegadores', () => {
+    assert.ok(limparInscricao({ endpoint: 'https://fcm.googleapis.com/fcm/send/x', keys }));
+    assert.equal(limparInscricao({ endpoint: 'http://192.168.100.35:8095/x', keys }), null);
+    assert.equal(limparInscricao({ endpoint: 'https://fcm.googleapis.com.mal.com/x', keys }), null);
+    assert.equal(limparInscricao(null), null);
+  });
+  const roteiro = (nome, js) => { const f = path.join(dir, nome); fs.writeFileSync(f, js); return f; };
+  const bom = roteiro('bom.mjs', `import fs from 'node:fs'; const j = JSON.parse(fs.readFileSync(process.argv[2])); console.log('{"pct":50}'); fs.writeFileSync(j.saida, 'video ' + j.fotos.length); console.log(JSON.stringify({ pronto: true, seg: 9, fotos: j.fotos.length }));`);
+  const ruim = roteiro('ruim.mjs', `console.log('{"erro":"deu ruim"}'); process.exit(2);`);
+  const a = arv.abrir('filme'), msgs = [], pushes = [];
+  const espera = () => new Promise((r) => { const i = setInterval(() => { if (!v.dados(a).pedido) { clearInterval(i); r(); } }, 20); });
+  const v = new Videos({ arvores: arv, avisar: (_, m) => msgs.push(m), push: { chave: 'k', enviar: (s, d) => pushes.push(d) }, gerador: bom });
+  assert.equal(v.pedir(a, {}, 'Vini'), 'sem-fotos');
+  arv.add(a, { id: 'item000010', kind: 'mural', photoId: 'foto000010', p: [0, 0, 0] });
+  assert.equal(v.pedir(a, { fmt: 'cel', push: { endpoint: 'https://fcm.googleapis.com/fcm/send/1', keys } }, 'Vini'), 'ok');
+  assert.equal(v.pedir(a, { push: { endpoint: 'https://fcm.googleapis.com/fcm/send/2', keys } }, 'Ana'), 'ja');
+  await espera();
+  t('vídeo: fica pronto, guarda e avisa quem pediu', () => {
+    const e = v.estado(a);
+    assert.equal(e.pronto.fotos, 1); assert.equal(e.pronto.fmt, 'cel'); assert.equal(e.fazendo, null);
+    assert.equal(pushes.length, 2); assert.equal(msgs.at(-1).agora, 'pronto');
+    assert.equal(JSON.stringify(e).includes('fcm'), false); // endereços de notificação não vazam
+    assert.equal(fs.readFileSync(path.join(a.dir, 'video.mp4'), 'utf8'), 'video 1');
+  });
+  const antes = v.estado(a).pronto.id;
+  v.gerador = ruim; v.pedir(a, {}, 'Vini'); await espera();
+  t('vídeo: se o novo falha, o antigo continua', () => { assert.equal(v.estado(a).pronto.id, antes); assert.equal(v.estado(a).erro, 'deu ruim'); });
+  t('vídeo: baixa em pedaços e continua de onde parou', () => {
+    const bin = [], txt = []; const c = { aberto: true, enviar: (m) => txt.push(m), enviarBin: (b) => bin.push(b), pendente: () => 0 };
+    v.baixar(a, c, { id: antes, de: 3 });
+    assert.equal(Buffer.concat(bin).toString(), 'eo 1'); assert.equal(txt.at(-1).t, 'video-fim');
+    v.baixar(a, c, { id: 'outro' }); assert.equal(txt.at(-1).t, 'video-falta');
+  });
+}
 arv.salvarTudo();
 fs.rmSync(dir, { recursive: true, force: true });
 console.log(`\n${ok} testes passaram`);

@@ -1,12 +1,20 @@
 {
   "name": "arvore-natal-servidor",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "main": "server.js",
-  "scripts": { "start": "node server.js", "test": "node teste.mjs" },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node teste.mjs"
+  },
   "dependencies": {
     "node-datachannel": "^0.29.0",
-    "ws": "^8.18.0"
+    "ws": "^8.18.0",
+    "@napi-rs/canvas": "^0.1.65",
+    "@fontsource/kalam": "^5.1.0",
+    "@fontsource/gelasio": "^5.1.0",
+    "@fontsource/noto-color-emoji": "^5.1.0",
+    "web-push": "^3.6.7"
   }
 }

@@ -7,7 +7,9 @@ SSH="ssh -i $KEY -o BatchMode=yes $HOST"
 cd "$(dirname "$0")"
 echo "→ copiando arquivos para $HOST:/opt/arvore-natal"
 $SSH 'mkdir -p /opt/arvore-natal/dados'
-tar --exclude=dados --exclude=node_modules -cf - server.js arvores.js rede.js package.json teste.mjs arvore-natal.service | $SSH 'tar -xf - -C /opt/arvore-natal'
+$SSH 'mkdir -p /opt/arvore-natal/musicas'
+tar -C ../js -cf - video-cena.js | $SSH 'tar -xf - -C /opt/arvore-natal'   # desenho do vídeo, o mesmo do site
+tar --exclude=dados --exclude=node_modules -cf - server.js arvores.js rede.js videos.js avisos.js gerar-video.mjs musicas package.json teste.mjs arvore-natal.service | $SSH 'tar -xf - -C /opt/arvore-natal'
 echo "→ dependências"
 $SSH 'cd /opt/arvore-natal && (npm install --omit=dev --no-audit --no-fund --loglevel=error || { echo "npm falhou; usando node_modules do jogos-ao-vivo"; cp -r /opt/jogos-ao-vivo/node_modules /opt/arvore-natal/; })'
 echo "→ testes"

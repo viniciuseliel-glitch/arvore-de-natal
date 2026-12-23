@@ -114,6 +114,11 @@ export class ServidorPeer {
           if (!cliente.aberto) return;
           try { if (dc.isOpen()) dc.sendMessage(JSON.stringify(obj)); } catch {}
         },
+        enviarBin(buf) {
+          if (!cliente.aberto) return false;
+          try { return dc.isOpen() && (dc.sendMessageBinary(buf), true); } catch { return false; }
+        },
+        pendente: () => { try { return dc.bufferedAmount(); } catch { return 0; } },
         fechar: () => this.fechar(connectionId),
         onMensagem: null,
         onFechar: null,

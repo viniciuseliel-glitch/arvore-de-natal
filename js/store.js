@@ -1,6 +1,6 @@
 // Estado da árvore. A interface só fala com o store; o store fala com o backend
 // (servidor no minipc via PeerJS, ou modo local) e emite eventos:
-//   reset, item-added, item-removed, item-updated, meta, presence, status
+//   reset, item-added, item-removed, item-updated, meta, presence, status, video, video-bin
 import { idbGet, idbSet } from './idb.js';
 
 export const DEFAULT_META = { title: 'Nossa Árvore de Natal', topper: 'dourada' };
@@ -24,6 +24,7 @@ export class Store extends EventTarget {
     this.meta = { ...DEFAULT_META };
     this.presence = [];
     this.status = 'connecting';
+    this.video = null;          // situação do vídeo de Natal no servidor (pronto, fazendo, chave)
     this.photoCache = new Map();
     this.photoWaiters = new Map();
     this.undoStack = [];
@@ -44,6 +45,8 @@ export class Store extends EventTarget {
       presence: (list) => { this.presence = list; this.emit('presence', list); },
       status: (s) => { this.status = s; this.emit('status', s); },
       photo: (id, data) => this._gotPhoto(id, data),
+      video: (m) => { if (m.t === 'video') this.video = m; this.emit('video', m); },
+      videoBin: (buf) => this.emit('video-bin', buf),
     });
   }
 

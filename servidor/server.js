@@ -5,6 +5,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ServidorPeer } from './rede.js';
 import { Arvores } from './arvores.js';
+import { Videos } from './videos.js';
+import { criarAvisos } from './avisos.js';
 
 const PEER_ID = process.env.PEER_ID || 'arvore-natal-srv-q4m8xz';
 const PASTA = process.env.ARVORE_DADOS || path.join(path.dirname(fileURLToPath(import.meta.url)), 'dados');
@@ -12,6 +14,12 @@ const CHUNK = 12000;
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 
 const arvores = new Arvores(PASTA, { log });
+const videos = new Videos({
+  arvores, log,
+  push: await criarAvisos(PASTA, log),
+  gerador: path.join(path.dirname(fileURLToPath(import.meta.url)), 'gerar-video.mjs'),
+  avisar: (a, msg) => espalhar(a, msg),
+});
 
 function espalhar(a, msg, exceto) {
   for (const c of a.clientes) if (c !== exceto) c.enviar(msg);
@@ -56,6 +64,7 @@ new ServidorPeer(PEER_ID, {
         };
         a.clientes.add(cliente);
         cliente.enviar(arvores.snapshot(a));
+        cliente.enviar(videos.estado(a));
         espalhar(a, { t: 'presenca', lista: arvores.presenca(a) }, cliente);
         log(`+ ${cliente.quem.name} na árvore "${a.id}" (${a.clientes.size} online)`);
         return;
@@ -80,7 +89,11 @@ new ServidorPeer(PEER_ID, {
         return;
       }
 
+      if (m.t === 'video-parar') return cliente.parar?.();
+
       if (devagar()) return cliente.enviar({ t: 'erro', texto: 'Calma! Muitas ações seguidas.' });
+      if (m.t === 'video-baixar') return videos.baixar(a, cliente, m);
+      if (m.t === 'video-pedir') return cliente.enviar({ t: 'video-pedido', r: videos.pedir(a, m, cliente.quem.name) });
       let saida = null;
       if (m.t === 'add') {
         const item = m.item && { ...m.item, author: m.item.author || cliente.quem.name, authorId: m.item.authorId || cliente.quem.id };
@@ -97,6 +110,7 @@ new ServidorPeer(PEER_ID, {
 
     cliente.onFechar = () => {
       clearInterval(vigia);
+      cliente.parar?.();
       if (!a) return;
       a.clientes.delete(cliente);
       espalhar(a, { t: 'presenca', lista: arvores.presenca(a) });
@@ -104,6 +118,9 @@ new ServidorPeer(PEER_ID, {
     };
   },
 });
+
+// vídeos pedidos antes de um reinício continuam
+for (const id of fs.readdirSync(PASTA)) { const a = arvores.abrir(id); if (a) videos.retomar(a); }
 
 // faxina de fotos não usadas, 1x por hora
 setInterval(() => {
@@ -117,6 +134,6 @@ setInterval(() => {
 
 log(`Árvore de Natal pronta. Dados em ${PASTA}`);
 process.on('uncaughtException', (e) => log('erro não tratado:', e));
-function desligar() { arvores.salvarTudo(); process.exit(0); }
+function desligar() { videos.desligar(); arvores.salvarTudo(); process.exit(0); }
 process.on('SIGTERM', desligar);
 process.on('SIGINT', desligar);

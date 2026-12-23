@@ -444,14 +444,29 @@ export function makePhoto(item, texture) {
   return g;
 }
 
-export function photoTexture(dataUrl) {
+// versão leve (3 malhas em vez de 12) para as dezenas de fotos que vêm do mural
+export function makePhotoLite(item) {
+  const g = new THREE.Group(), W = 0.105, H = 0.125;
+  const frame = new THREE.Mesh(geo('polFrame', () => new THREE.BoxGeometry(W, H, 0.0025)), mat('polaroidLite', () => new THREE.MeshStandardMaterial({ color: '#b3ada0', roughness: 1 })))   // fosca e mais escura: dezenas delas estouravam no brilho;
+  frame.position.y = -H / 2 - 0.02;
+  const picMat = new THREE.MeshStandardMaterial({ color: '#9aa4b5', roughness: 1 });
+  const pic = new THREE.Mesh(geo('polPic', () => new THREE.PlaneGeometry(0.09, 0.09)), picMat);
+  pic.position.set(0, -0.0725, 0.0014);
+  const clip = new THREE.Mesh(geo('clip', () => new THREE.BoxGeometry(0.012, 0.03, 0.009)), mat('wood', () => new THREE.MeshStandardMaterial({ color: '#c79a62', roughness: 0.7 })));
+  clip.position.y = -0.022;
+  g.add(frame, pic, clip);
+  g.userData.picMat = picMat;
+  return g;
+}
+
+export function photoTexture(dataUrl, max = 512) {
   return new Promise((res) => {
     const img = new Image();
     img.onload = () => {
       // recorte quadrado do centro (como uma polaroide)
       const s = Math.min(img.width, img.height);
       const cv = document.createElement('canvas');
-      cv.width = cv.height = Math.min(512, s);
+      cv.width = cv.height = Math.min(max, s);
       cv.getContext('2d').drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, cv.width, cv.height);
       const t = new THREE.CanvasTexture(cv);
       t.colorSpace = THREE.SRGBColorSpace;

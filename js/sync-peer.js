@@ -93,6 +93,7 @@ export class PeerBackend {
       this.pingT = setInterval(() => this.rawSend({ t: 'ping' }), PING_MS);
     });
     conn.on('data', (d) => {
+      if (d instanceof ArrayBuffer) { this.h.videoBin?.(d); return; }   // pedaço do vídeo
       let m;
       try { m = typeof d === 'string' ? JSON.parse(d) : d; } catch { return; }
       this.onData(m);
@@ -140,6 +141,7 @@ export class PeerBackend {
       case 'foto': this.gotPart(m); break;
       case 'foto-ok': this.photoAcks.get(m.id)?.(true); this.photoAcks.delete(m.id); break;
       case 'foto-falta': this.h.photo(m.id, null); break;
+      case 'video': case 'video-pedido': case 'video-ini': case 'video-fim': case 'video-falta': this.h.video?.(m); break;
       case 'erro': console.warn('Servidor:', m.texto); break;
     }
   }

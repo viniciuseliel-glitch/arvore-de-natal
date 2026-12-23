@@ -47,9 +47,10 @@ await new Promise((r) => setTimeout(r, 0));
 const lights = new TreeLights(stage, tree);
 const backend = params.has('local') ? new LocalBackend() : new PeerBackend();
 const store = new Store({ backend, treeId, me });
-const decor = new Decor(stage, store);
+const decor = new Decor(stage, store, tree);
 const placement = new Placement(stage, tree, decor, env.ground);
 const board = new MuralBoard(stage, store);
+board.onTree = (id) => decor.objects.has(id);
 let muralUI = null;
 const music = new MusicPlayer();
 const sfx = new Sfx();
@@ -94,6 +95,7 @@ $('#welcome-form').addEventListener('submit', async (e) => {
     console.error(err);
     toast('Não consegui falar com o servidor agora. Vou tentando de novo 🙏', { ms: 5000 });
   }
+  if (params.has('video')) videoUI.open();   // veio pela notificação "o vídeo ficou pronto"
   if (!localStorage.getItem('arvore:dica-vista')) {
     localStorage.setItem('arvore:dica-vista', '1');
     setTimeout(() => toast('Arraste para girar, pinça/roda para aproximar. Toque em 🔴 Enfeites para começar!', { ms: 6500 }), 800);
@@ -119,7 +121,7 @@ store.addEventListener('item-removed', (e) => {
 store.addEventListener('item-updated', (e) => {
   const { item, patch } = e.detail;
   // foto editada pela página da festa (recorte/legenda): refaz o porta-retrato na árvore
-  if (item.kind === 'photo' && ('photoId' in patch || 'aspect' in patch || 'caption' in patch)) {
+  if ((item.kind === 'photo' || item.kind === 'mural') && ('photoId' in patch || 'aspect' in patch || 'caption' in patch)) {
     decor.remove(item.id, { animate: false });
     decor.add(item, { animate: false });
   }
@@ -138,7 +140,7 @@ store.addEventListener('status', (e) => renderStatus(e.detail));
 function describeAction(it) {
   if (it.kind === 'photo') return `pendurou uma foto${it.caption ? `: “${it.caption}”` : ''} 📷`;
   if (it.kind === 'mural' && !it.photoId) return 'mandou um recado para o telão 💌';
-  if (it.kind === 'mural') return `pôs uma foto no mural${it.caption ? `: “${it.caption}”` : ''} 📌`;
+  if (it.kind === 'mural') return `pôs uma foto no mural e na árvore${it.caption ? `: “${it.caption}”` : ''} 📌`;
   if (it.kind === 'gift') return `deixou um presente para ${it.to || 'alguém'} 🎁`;
   if (it.kind === 'note') return 'pendurou um recado 💌';
   const c = CATALOG[it.type];
@@ -381,15 +383,17 @@ placement.addEventListener('select', (e) => showCard(store.items.get(e.detail.id
 placement.addEventListener('deselect', () => hideCard());
 function showCard(it) {
   if (!it) return;
+  const wall = it.kind === 'mural';           // foto do mural, pendurada sozinha na árvore
+  const kind = wall ? 'photo' : it.kind;
   closeDrawers();
   cardItem = it;
   decor.select(it.id);
   const c = CATALOG[it.type];
-  const icon = { photo: '📷', gift: '🎁', note: '💌' }[it.kind] || c?.[1] || '🔴';
-  const title = it.kind === 'photo' ? (it.caption || 'Foto da família') : it.kind === 'gift' ? `Presente para ${it.to || '…'}` : it.kind === 'note' ? 'Recado' : `${c?.[0] || 'Enfeite'}${it.color && c?.[2] ? ` ${colorName(it.color)}` : ''}`;
+  const icon = { photo: '📷', gift: '🎁', note: '💌' }[kind] || c?.[1] || '🔴';
+  const title = kind === 'photo' ? (it.caption || 'Foto da família') : it.kind === 'gift' ? `Presente para ${it.to || '…'}` : it.kind === 'note' ? 'Recado' : `${c?.[0] || 'Enfeite'}${it.color && c?.[2] ? ` ${colorName(it.color)}` : ''}`;
   $('#card-icon').textContent = icon;
   $('#card-title').textContent = title;
-  const who = it.kind === 'gift' ? `De ${it.from || it.author}` : `Pendurado por ${it.author || 'alguém'}`;
+  const who = it.kind === 'gift' ? `De ${it.from || it.author}` : `${wall ? 'Foto do mural, de' : 'Pendurado por'} ${it.author || 'alguém'}`;
   $('#card-meta').textContent = `${who} · ${timeAgo(it.at || Date.now())}`;
   const msgEl = $('#card-msg');
   msgEl.className = 'card-msg';
@@ -397,8 +401,8 @@ function showCard(it) {
   if (it.kind === 'note' || (it.kind === 'ornament' && it.msg)) { msgEl.textContent = it.msg; msgEl.classList.add('hand'); }
   $('#card-open').classList.toggle('hidden', it.kind !== 'gift');
   const ph = $('#card-photo');
-  ph.classList.toggle('hidden', it.kind !== 'photo');
-  if (it.kind === 'photo') {
+  ph.classList.toggle('hidden', kind !== 'photo');
+  if (kind === 'photo') {
     ph.innerHTML = `<img alt=""><span>${esc(it.caption || '')}</span>`;
     store.getPhoto(it.photoId).then((src) => {
       if (cardItem !== it || !src) return;
@@ -421,7 +425,7 @@ $('#card-open').addEventListener('click', () => {
 });
 $('#card-remove').addEventListener('click', async () => {
   const it = cardItem; if (!it) return;
-  const what = { photo: 'esta foto', gift: 'este presente', note: 'este recado' }[it.kind] || 'este enfeite';
+  const what = { photo: 'esta foto', mural: 'esta foto (ela sai também do mural)', gift: 'este presente', note: 'este recado' }[it.kind] || 'este enfeite';
   const mine = it.authorId === me.id;
   const r = await modal({ title: 'Tirar da árvore?', html: `<p>Tirar ${what}${mine ? '' : `, que foi colocado por <b>${esc(it.author)}</b>`}? Todo mundo deixa de ver.</p>`, ok: 'Tirar', cancel: 'Deixar' });
   if (!r) return;
@@ -487,7 +491,7 @@ function goTo(id) {
 }
 muralUI = initMuralUI({ store, board, $, $$, esc, toast, modal, compressPhoto, newId, timeAgo, goTo, sfx, me });
 // vídeo com todas as fotos e música de Natal
-const videoUI = initVideoUI({ store, music, stage, toast, $, esc });
+const videoUI = initVideoUI({ store, stage, toast, timeAgo, $, esc });
 $('#mural-video').addEventListener('click', () => videoUI.open());
 $('#tool-mural').addEventListener('click', () => { closeDrawers(); hideCard(); placement.cancel(); hidePlaceHint(); muralUI.open(); });
 // tocar no mural de madeira do cenário abre o mural

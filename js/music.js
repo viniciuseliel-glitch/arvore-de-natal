@@ -304,7 +304,9 @@ function compile(song, pass) {
 // Gera a música sem tocar e entrega em pedaços: onChunk(L, R, amostraInicial).
 // Cada nota diferente é sintetizada uma vez só e reaproveitada (bem mais rápido que tocar tudo);
 // o reverb entra depois, pedaço a pedaço. song = id de uma faixa ou 'mix' (todas).
-export async function renderSoundtrack({ song = 'mix', seconds, sampleRate = 44100 }, onChunk) {
+// Usado para gerar os arquivos de servidor/musicas/ (fade: false, um por música).
+export const songSeconds = (id) => { const s = SONGS.find((x) => x.id === id); let t = 1.6; for (let p = 0; p < (s.passes || 1); p++) t += compile(s, p).total; return t; };
+export async function renderSoundtrack({ song = 'mix', seconds, sampleRate = 44100, fade: sumir = true }, onChunk) {
   const order = song === 'mix' ? ['jingle', 'noite', 'deck', 'wish', 'adeste', 'sinos'] : [song];
   const evs = [];
   for (let t = 0.4, i = 0; t < seconds; i++) {
@@ -361,7 +363,7 @@ export async function renderSoundtrack({ song = 'mix', seconds, sampleRate = 441
     for (let ch = 0; ch < 2; ch++) {
       const w = wet.getChannelData(ch), prev = tail[ch], o = new Float32Array(n);
       for (let i = 0; i < n; i++) {
-        const fade = Math.min(1, (seconds - (from + i) / sampleRate) / 4);
+        const fade = sumir ? Math.min(1, (seconds - (from + i) / sampleRate) / 4) : 1;
         o[i] = Math.tanh((mix[i] * 0.85 + (w[i] + (prev[i] || 0)) * 0.32) * 1.1) * 0.94 * Math.max(0, fade);
       }
       tail[ch] = w.slice(n);

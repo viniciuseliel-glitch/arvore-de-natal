@@ -296,7 +296,7 @@ export function initMuralUI({ store, board, $, $$, esc, toast, modal, compressPh
     $('#viewer-cap').textContent = p.caption || '';
     $('#viewer-meta').textContent = `${p.author || ''} · ${timeAgo(p.at || Date.now())}${p.kind === 'photo' ? ' · pendurada na árvore' : ' · no mural'}`;
     $('#viewer-count').textContent = `${idx + 1} / ${list.length}`;
-    $('#viewer-tree').classList.toggle('hidden', p.kind !== 'photo');
+    $('#viewer-tree').classList.toggle('hidden', !board.onTree?.(p.id));
     viewer.classList.remove('hidden');
   }
   function closeViewer() { viewer.classList.add('hidden'); stopShow(); }
@@ -360,7 +360,7 @@ export function initMuralUI({ store, board, $, $$, esc, toast, modal, compressPh
     if (!p) return;
     stopShow();
     const mine = p.authorId === me.id;
-    const r = await modal({ title: 'Tirar esta foto?', html: `<p>${mine ? 'A foto' : `A foto que <b>${esc(p.author || 'alguém')}</b> colocou`} sai do mural${p.kind === 'photo' ? ' e da árvore' : ''} para todo mundo.</p>`, ok: 'Tirar', cancel: 'Deixar' });
+    const r = await modal({ title: 'Tirar esta foto?', html: `<p>${mine ? 'A foto' : `A foto que <b>${esc(p.author || 'alguém')}</b> colocou`} sai do mural e da árvore para todo mundo.</p>`, ok: 'Tirar', cancel: 'Deixar' });
     if (!r) return;
     store.removeItem(p.id);
     toast('Foto retirada', { action: 'Desfazer', onAction: () => store.undo(), ms: 4000 });

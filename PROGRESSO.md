@@ -39,4 +39,6 @@ Legenda: `[x]` feito · `[ ]` pendente · `[!]` travado (com motivo). O `arvore-
 - [x] (interface) Editar foto já mandada pelo celular: recortar de novo e mudar a legenda (telão e árvore 3D atualizam)
 - [x] (interface) Telão no Chromecast clássico (testado no aparelho, Chrome 90): modo econômico direto e sem barrinha de tempo (16 → 30 quadros/s); aberto pelo receptor DashCast a partir do PC
 - [x] (interface+audio) Botão 🎬 Criar vídeo no mural: MP4 com todas as fotos, animações e músicas de Natal, feito no aparelho (testado no Chrome do PC com as 98 fotos: 3:54 em ~1min20)
-- [ ] (qa) testar o vídeo num celular de verdade
+- [x] (colaboracao+interface) Vídeo montado no minipc em segundo plano: pede e pode fechar o app, notificação quando fica pronto, um vídeo guardado para baixar até pedir outro
+- [x] (3d) Fotos do mural penduradas sozinhas na árvore
+- [ ] (qa) testar vídeo e notificação num celular de verdade
